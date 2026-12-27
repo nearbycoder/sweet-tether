@@ -3,7 +3,7 @@ export const SHELVES = [{"id":"hands","name":"Hands","about":"Timing, reach and 
 export const ITEMS = [
  {
   "name": "Rolled Sleeves",
-  "about": "Pulls come 35% quicker.",
+  "about": "Pulls come 60% quicker.",
   "shelf": "hands",
   "key": "ROLLED_SLEEVES"
  },
@@ -27,13 +27,13 @@ export const ITEMS = [
  },
  {
   "name": "Quick Regrip",
-  "about": "The throw and the catch take a third less time.",
+  "about": "Throws take half the time, and every batch is already folded once.",
   "shelf": "hands",
   "key": "QUICK_REGRIP"
  },
  {
   "name": "Follow Through",
-  "about": "A throw on the glint springs the next pull halfway out.",
+  "about": "A throw on the glint flings the next pull all the way out.",
   "shelf": "hands",
   "key": "FOLLOW_THROUGH"
  },
@@ -57,7 +57,7 @@ export const ITEMS = [
  },
  {
   "name": "Mirror Gloss",
-  "about": "A batch thrown only on the glint turns to mirror, and doubles.",
+  "about": "A batch thrown only on the glint turns to mirror, and triples.",
   "shelf": "hands",
   "key": "MIRROR_GLOSS"
  },
@@ -69,31 +69,31 @@ export const ITEMS = [
  },
  {
   "name": "Double Throw",
-  "about": "Every third glint loops twice, for one more doubling.",
+  "about": "Every second glint loops twice, and a batch can take one fold more.",
   "shelf": "hands",
   "key": "DOUBLE_THROW"
  },
  {
   "name": "Slow Hands",
-  "about": "Pulls take 30% longer. Batches are 80% longer.",
+  "about": "Pulls take 30% longer. Batches are 40% longer.",
   "shelf": "hands",
   "key": "SLOW_HANDS"
  },
  {
   "name": "Quick Hands",
-  "about": "Pulls take 40% less time.",
+  "about": "Pulls take less than half the time.",
   "shelf": "hands",
   "key": "QUICK_HANDS"
  },
  {
   "name": "Steady Breath",
-  "about": "Hold at full stretch: each glint that passes adds 15%, up to three.",
+  "about": "Hold at full stretch: each glint that passes adds 25%, up to four.",
   "shelf": "hands",
   "key": "STEADY_BREATH"
  },
  {
   "name": "Pearl Dust",
-  "about": "From the eighth doubling, the skein sparkles and shine counts half as much again.",
+  "about": "From the fifth doubling, the skein sparkles and every glint shines twice as bright.",
   "shelf": "hands",
   "key": "PEARL_DUST"
  },
@@ -105,19 +105,19 @@ export const ITEMS = [
  },
  {
   "name": "Encore",
-  "about": "A mirror batch leaves a starter: the next begins with two folds done.",
+  "about": "A mirror batch leaves a starter: the next begins with three folds done.",
   "shelf": "hands",
   "key": "ENCORE"
  },
  {
   "name": "Dad's Rhythm",
-  "about": "Your streak makes the glint easier to catch, up to double.",
+  "about": "Your streak counts double, and makes the glint easier to catch.",
   "shelf": "hands",
   "key": "DADS_RHYTHM"
  },
  {
   "name": "Golden Thread",
-  "about": "Ten glints in a row spin a golden thread. That batch is worth three.",
+  "about": "Every eighth glint spins a golden thread. That batch is worth three.",
   "shelf": "hands",
   "key": "GOLDEN_THREAD"
  },
@@ -195,7 +195,7 @@ export const ITEMS = [
  },
  {
   "name": "Reaction Pan",
-  "about": "Flavours that react do it 60% harder, with sparks.",
+  "about": "Flavours that react do it more than twice as hard, with sparks.",
   "shelf": "kettle",
   "key": "REACTION_PAN"
  },
@@ -219,19 +219,19 @@ export const ITEMS = [
  },
  {
   "name": "Sugar Glass",
-  "about": "When cold taffy cracks, the shards are swept up and double the batch.",
+  "about": "When cold taffy cracks, the shards are swept up and triple the batch.",
   "shelf": "kettle",
   "key": "SUGAR_GLASS"
  },
  {
   "name": "Third Stripe",
-  "about": "Room for a third stripe in the recipe.",
+  "about": "Room for a third stripe in the recipe, and one more fold to put it in.",
   "shelf": "kettle",
   "key": "THIRD_STRIPE"
  },
  {
   "name": "Marbling",
-  "about": "A batch that differs from the last one is 60% longer.",
+  "about": "After each batch the taffy and its stripes trade places. Every change is worth 60%.",
   "shelf": "kettle",
   "key": "MARBLING"
  },
@@ -255,13 +255,13 @@ export const ITEMS = [
  },
  {
   "name": "Taste Memory",
-  "about": "The first batch of any new recipe is worth four.",
+  "about": "Every different recipe you make adds 5% for good, up to thirty.",
   "shelf": "kettle",
   "key": "TASTE_MEMORY"
  },
  {
   "name": "Seven Layers",
-  "about": "Every flavour in the slice adds 12%.",
+  "about": "Every flavour in the slice adds 10%.",
   "shelf": "kettle",
   "key": "SEVEN_LAYERS"
  },
@@ -309,7 +309,7 @@ export const ITEMS = [
  },
  {
   "name": "The Aunties",
-  "about": "Three more hooks, all of them with opinions.",
+  "about": "Four more hooks, all of them with opinions.",
   "shelf": "brass",
   "key": "AUNTIES"
  },
@@ -327,37 +327,37 @@ export const ITEMS = [
  },
  {
   "name": "Loom",
-  "about": "Finished batches are woven through a hundred threads, and grow by 35%.",
+  "about": "Finished batches are woven through a hundred threads, and grow by 80%.",
   "shelf": "brass",
   "key": "LOOM"
  },
  {
   "name": "Clutch",
-  "about": "Snapping a batch on spends the flywheel to make it up to two and a half times longer.",
+  "about": "Snapping a batch on spends the flywheel to make it up to twice as long.",
   "shelf": "brass",
   "key": "CLUTCH"
  },
  {
   "name": "Overdrive",
-  "about": "The flywheel can spin half as fast again.",
+  "about": "The flywheel can spin twice as fast.",
   "shelf": "brass",
   "key": "OVERDRIVE"
  },
  {
   "name": "Braiding",
-  "about": "The hooks braid as they pull. Each one makes the others 6% better.",
+  "about": "The hooks braid as they pull. Each one makes the others 10% better.",
   "shelf": "brass",
   "key": "BRAIDING"
  },
  {
   "name": "Conveyor",
-  "about": "Batches come down the rail already folded once.",
+  "about": "Batches come down the rail with three more folds done.",
   "shelf": "brass",
   "key": "CONVEYOR"
  },
  {
   "name": "The Choir",
-  "about": "Four more hooks. They hum.",
+  "about": "Five more hooks. They hum.",
   "shelf": "brass",
   "key": "CHOIR"
  },
@@ -369,7 +369,7 @@ export const ITEMS = [
  },
  {
   "name": "Governor",
-  "about": "The flywheel never falls below a third.",
+  "about": "The flywheel never falls below two thirds.",
   "shelf": "brass",
   "key": "GOVERNOR"
  },
@@ -537,7 +537,7 @@ export const ITEMS = [
  },
  {
   "name": "Answering Pull",
-  "about": "Catch the meeting glints and the next pull is already halfway out.",
+  "about": "Catch the meeting glints and Bea flings the next pull back to you.",
   "shelf": "ends",
   "key": "ANSWERING_PULL"
  },
@@ -555,7 +555,7 @@ export const ITEMS = [
  },
  {
   "name": "Mirror Glaze",
-  "about": "Every glint counts twice toward shine. Hooks do half the work.",
+  "about": "Every glint counts three times toward shine. Hooks do a third less.",
   "shelf": "master",
   "key": "MIRROR_GLAZE"
  },
@@ -567,13 +567,13 @@ export const ITEMS = [
  },
  {
   "name": "Perpetual Motion",
-  "about": "Hooks work two and a half times as fast. Your own batches are a third shorter.",
+  "about": "Hooks work more than twice as fast. Your own batches are a third shorter.",
   "shelf": "master",
   "key": "PERPETUAL_MOTION"
  },
  {
   "name": "Held Breath",
-  "about": "Let the first glint pass and throw on the second. Its shine counts two and a half times.",
+  "about": "Let the first glint pass and throw on the second. Its shine counts three times.",
   "shelf": "master",
   "key": "HELD_BREATH"
  },
@@ -585,7 +585,7 @@ export const ITEMS = [
  },
  {
   "name": "Cat's Cradle",
-  "about": "The hooks take the loop from you: one more fold on every throw, but the glint only counts half.",
+  "about": "The hooks take the loop from you: one more fold on every throw, and they work half as fast again.",
   "shelf": "master",
   "key": "CATS_CRADLE"
  },

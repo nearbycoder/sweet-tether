@@ -33,7 +33,7 @@ priv fn Game.next_job(g: Game) -> u64 {
     let canisters = g.has(CANISTERS) && !g.has(NIGHT_MAIL)
     if canisters && turn == 0 { return JOB_CANISTER }
     if g.book.grade >= 4 && turn == 2 { return JOB_JUNK }
-    if g.book.grade >= 3 && g.book.phase == ALONE { return JOB_FRAY }
+    if g.book.rope > FRAY_AT && g.book.phase == ALONE { return JOB_FRAY }
     if canisters { JOB_CANISTER } else { JOB_NONE }
 }
 
@@ -111,7 +111,7 @@ pub fn Game.outside(mut g: Game, dt: f64) {
         }
     }
     // The comet.
-    if g.book.comet == COMET_AWAY && g.book.phase == ALONE && g.book.grade >= 5 && g.book.rope > 60500000.0 {
+    if g.book.comet == COMET_AWAY && g.book.phase == ALONE && g.book.rope > COMET_AT {
         g.book.comet = COMET_HUNGRY
         g.tell(SIG_COMET, 0.0, 0.0, 0.0)
     }

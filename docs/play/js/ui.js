@@ -95,7 +95,7 @@ export class UI {
     const o = this.offer(i), it = ITEMS[i]; if (!o) return ''
     if (o === K.TEASED) return `<div class="card later" data-tease="${i}"><span class="name">${it.name}</span><span class="tag"></span><span class="about">Needs ${GRADES[this.w.game_grade(i)].name} sugar.</span></div>`
     const master = i >= K.MASTER_AT, own = o === K.FITTED || o === K.AWAY
-    const tag = o === K.FITTED ? 'Fitted' : o === K.AWAY ? 'Swap in' : master ? 'Choose' : length(this.w.game_cost(i), true)
+    const tag = o === K.FITTED ? 'Fitted' : o === K.AWAY ? 'Swap in' : master ? 'Choose' : length(this.w.game_cost(this.g, i), true)
     const gain = o === K.FITTED ? 0 : this.w.game_preview(this.g, i)
     return `<button class="card ${o === K.FITTED ? 'on' : o === K.AWAY || master ? 'can' : ''}" data-buy="${i}" ${o === K.FITTED ? 'aria-pressed="true"' : ''}><span class="name">${it.name}</span><span class="tag">${tag}</span><span class="about">${esc(it.about)}</span>${gain > 1.02 || (own && gain && gain < .98) ? `<span class="gain">${gain > 1 ? '+' : '−'}${Math.abs(gain * 100 - 100).toFixed(0)}% taffy a minute</span>` : ''}<i class="need"></i></button>`
   }
@@ -194,12 +194,12 @@ export class UI {
   }
   afford() {
     const slack = this.s.book.slack, can = {}
-    for (const id in this.groups) can[id] = this.groups[id].some(i => i < K.MASTER_AT ? this.offer(i) === K.OFFERED && this.w.game_cost(i) <= slack : false)
+    for (const id in this.groups) can[id] = this.groups[id].some(i => i < K.MASTER_AT ? this.offer(i) === K.OFFERED && this.w.game_cost(this.g, i) <= slack : false)
     if (this.s.book.grade >= 2) can.master = this.groups.master.some((i, k) => k % 3 === 0 && this.offer(i) === K.OFFERED)
     for (const t of document.querySelectorAll('#tabs button')) t.classList.toggle('can', !!can[t.dataset.id])
     for (const c of document.querySelectorAll('#goods [data-buy]')) {
       const i = +c.dataset.buy; if (this.offer(i) !== K.OFFERED || i >= K.MASTER_AT) continue
-      const cost = this.w.game_cost(i), ok = cost <= slack
+      const cost = this.w.game_cost(this.g, i), ok = cost <= slack
       c.classList.toggle('can', ok); c.setAttribute('aria-disabled', !ok); c.querySelector('.need').style.width = Math.min(100, slack / cost * 100) + '%'
     }
     for (const c of document.querySelectorAll('#ranks [data-rank]')) { const cost = this.w.game_rank_cost(this.g, +c.dataset.rank), ok = cost > 0 && cost <= slack; c.classList.toggle('can', ok); c.setAttribute('aria-disabled', !ok); c.querySelector('i').textContent = cost ? length(cost, true) : 'as far as it goes' }
@@ -307,7 +307,7 @@ export class UI {
     if (kind === K.SIG_GOLD) this.float('Golden thread', 'big')
     if (kind === K.SIG_REACT) this.float(REACTIONS[v][0] + '!', 'big', 0, 1.8)
     if (kind === K.SIG_DUET) this.float('Together', 'big')
-    if (kind === K.SIG_BREATH) this.float('Breath +15%')
+    if (kind === K.SIG_BREATH) this.float('Breath +25%')
     if (kind === K.SIG_JOB_DONE) this.float(JOBS[S.job.last]?.done ? `${JOBS[S.job.last].done}: +${length(v)}` : '+' + length(v), 'big', .6, 1.7)
     if (kind === K.SIG_WHISTLE) this.float('Whistle!', '', .4, 2.4)
     if (kind === K.SIG_TRIAL) { this.float(v ? 'Order filled!' : 'Not quite. Have another go', v ? 'big' : 'bad', 0, 1.9); this.key = ''; if (v) setTimeout(() => this.w.game_trial(this.g, K.NO_TRIAL), 900) }

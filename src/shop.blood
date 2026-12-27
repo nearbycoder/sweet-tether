@@ -14,9 +14,9 @@ pub const AWAY: u64 = 4
 const BOILS: [f64; 6] = [30000.0, 200000.0, 1500000.0, 12000000.0, 60000000.0, 192200000.0]
 // The first rank of each kind, at each grade of sugar.
 const RANK_COSTS: [f64; 21] = [
-    45.0, 920.0, 12000.0, 190000.0, 4300000.0, 390000000.0, 4680000000.0,
-    180.0, 4300.0, 70000.0, 1300000.0, 46000000.0, 9700000000.0, 116400000000.0,
-    8600.0, 8600.0, 120000.0, 3200000.0, 76000000.0, 23000000000.0, 276000000000.0,
+    45.0, 800.0, 28000.0, 700000.0, 9500000.0, 1000000000.0, 5.0,
+    180.0, 3600.0, 130000.0, 3200000.0, 83000000.0, 6000000000.0, 12.0,
+    7900.0, 9300.0, 260000.0, 20000000.0, 290000000.0, 11000000000.0, 15.0,
 ]
 pub const GRADES_OF_SUGAR: u64 = 7
 
@@ -41,14 +41,20 @@ pub fn game_offer(g: Game, item: u32) -> u32 {
     if before >= 3 { 0 } else if open { OFFERED.to_u32() } else if before == 0 { TEASED.to_u32() } else { 0 }
 }
 
+/// On the last shelf prices are seconds of work at the pace of the turn.
+pub fn Game.price(g: Game, i: u64) -> f64 {
+    if i >= ENDS_AT && i < MASTER_AT { cost_of(i) * upper(1.0, g.book.stride) } else { cost_of(i) }
+}
+
 @export("game_cost")
-pub fn game_cost(item: u32) -> f64 { if item.to_u64() < ITEMS { cost_of(item.to_u64()) } else { 0.0 } }
+pub fn game_cost(g: Game, item: u32) -> f64 { if item.to_u64() < ITEMS { g.price(item.to_u64()) } else { 0.0 } }
 
 @export("game_grade")
 pub fn game_grade(item: u32) -> u32 { if item.to_u64() < ITEMS { grade_of(item.to_u64()).to_u32() } else { 0 } }
 
+/// The nth other thing on the same card, or 99.
 @export("game_rival")
-pub fn game_rival(item: u32) -> u32 { rival(item.to_u64()).to_u32() }
+pub fn game_rival(item: u32, n: u32) -> u32 { rival(item.to_u64(), n.to_u64()).to_u32() }
 
 /// Fit one thing, and put away whatever cannot be used beside it.
 priv fn Game.fit(mut g: Game, i: u64) {
@@ -56,13 +62,15 @@ priv fn Game.fit(mut g: Game, i: u64) {
         let card = MASTER_AT + (i - MASTER_AT) / 3 * 3
         for k in card..(card + 3) { g.book.own[k] = 2 }
     }
-    let other = rival(i)
-    if other != EMPTY { g.book.own[other] = 2 }
+    for n in 0..(CARD_SIZE - 1) {
+        let other = rival(i, n)
+        if other != EMPTY { g.book.own[other] = 2 }
+    }
     g.book.own[i] = 1
     g.retune()
 }
 
-/// Buy something, or fit something already bought. A rival comes with its pair.
+/// Buy something, or fit something already bought. Everything else on its card comes with it.
 @export("game_buy")
 pub fn game_buy(mut g: Game, item: u32) -> u32 {
     let i = item.to_u64()
@@ -72,8 +80,8 @@ pub fn game_buy(mut g: Game, item: u32) -> u32 {
         g.tell(SIG_BUY, i.to_f64(), 0.0, 0.0)
         return 1
     }
-    if offer != OFFERED || g.book.slack < cost_of(i) { return 0 }
-    g.book.slack -= cost_of(i)
+    if offer != OFFERED || g.book.slack < g.price(i) { return 0 }
+    g.book.slack -= g.price(i)
     g.fit(i)
     g.tell(SIG_BUY, i.to_f64(), 1.0, 0.0)
     // A new flavour goes straight into the first empty stripe, so it can be seen.
@@ -109,6 +117,7 @@ pub fn game_rank_cost(g: Game, rank: u32) -> f64 {
     if r >= RANKS || g.book.ranks[r] >= rank_most(r) { return 0.0 }
     let base: f64 = RANK_COSTS[r * 7 + g.book.grade]
     let steep: f64 = if r == 0 { 2.3 } else if r == 1 { 2.0 } else { 2.3 }
+    if g.book.grade == 6 { base *= upper(1.0, g.book.stride) }
     for _i in 0..g.book.ranks[r] { base *= steep }
     base
 }
@@ -220,7 +229,7 @@ pub fn game_help(mut g: Game, window: u32, calm: u32, auto: u32) {
 /// 0 in full sun to 1 in full shadow, eased for the lights.
 @export("game_shade")
 pub fn game_shade(g: Game) -> f64 {
-    if g.book.grade < 4 || g.book.phase != ALONE { return 0.0 }
+    if g.book.rope < SHADOW_AT || g.book.phase != ALONE { return 0.0 }
     let t = g.clock - (g.clock / 90.0).floor() * 90.0
     ease(52.0, 57.0, t) * (1.0 - ease(86.0, 90.0, t))
 }
@@ -235,7 +244,7 @@ pub fn game_hook_rate(g: Game) -> f64 { g.hook_rate() }
 @export("game_glint")
 pub fn game_glint(g: Game) -> u32 { if g.on_meeting() { 2 } else if g.on_glint() { 1 } else { 0 } }
 
-test "every item can be bought, and rivals share a hook" {
+test "every item can be bought, and cards hold one at a time" {
     let g = Game {}
     game_new(mut g)
     g.book.grade = 6
@@ -251,7 +260,7 @@ test "every item can be bought, and rivals share a hook" {
         if g.book.own[i] == 2 {
             assert game_buy(mut g, i.to_u32()) == 1
             assert g.book.own[i] == 1
-            if rival(i) != EMPTY { assert g.book.own[rival(i)] == 2 }
+            for n in 0..2 { if rival(i, n) != EMPTY { assert g.book.own[rival(i, n)] == 2 } }
         }
     }
     let fitted: u64 = 0

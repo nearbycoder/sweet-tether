@@ -12,6 +12,12 @@ pub const SIGNALS: u64 = 48
 pub const MOON_TO_EARTH: f64 = 384400000.0
 pub const HALFWAY: f64 = 192200000.0
 pub const BOOK_VERSION: u64 = 1
+// Where along the rope the Moon starts to get in the light, and where a comet is.
+pub const FRAY_AT: f64 = 330000.0
+pub const SHADOW_AT: f64 = 3000000.0
+// Past here the rope sometimes tugs back, all by itself.
+pub const TIDE_AT: f64 = 95000000.0
+pub const COMET_AT: f64 = 16000000.0
 
 // What just happened, for sound, particles and animation.
 pub const SIG_GRAB: u64 = 1
@@ -103,6 +109,8 @@ pub struct Book {
     splice: f64 = 1.0
     duets: u64 = 0
     haul: f64 = 0.0
+    // Metres a second at the turn. The last act is measured in it.
+    stride: f64 = 0.0
     trials: [u64; 10] = [0; 10]
     rides: u64 = 0
     // Help: 0 none, 1 wider glint, 2 widest. Then calm heat, and throws that make themselves.
@@ -263,13 +271,12 @@ pub fn Game.has(g: Game, item: u64) -> bool { g.book.own[item] == 1 }
 /// further it reaches, the more it has to carry.
 pub fn ply(rope: f64) -> f64 {
     if rope < 1000.0 { 1.0 }
-    else if rope < 30000.0 { 2.0 }
-    else if rope < 200000.0 { 3.0 }
-    else if rope < 1500000.0 { 8.0 }
-    else if rope < 12000000.0 { 40.0 }
-    else if rope < 60000000.0 { 160.0 }
-    else if rope < 110000000.0 { 6000.0 }
-    else { 40000.0 }
+    else if rope < 30000.0 { 3.0 }
+    else if rope < 200000.0 { 4.0 }
+    else if rope < 1500000.0 { 15.0 }
+    else if rope < 12000000.0 { 25.0 }
+    else if rope < 60000000.0 { 100.0 }
+    else { 2500.0 }
 }
 
 @export("game_ply")
@@ -311,10 +318,19 @@ pub fn recipe_key(r: Recipe) -> u64 {
 
 /// Is the rope in the Moon's shadow? The cycle is a minute and a half long.
 pub fn Game.shadow(g: Game) -> bool {
-    if g.book.grade < 4 || g.book.phase != ALONE { return false }
+    if g.book.rope < SHADOW_AT || g.book.phase != ALONE { return false }
     let t = g.clock - (g.clock / 90.0).floor() * 90.0
     t > 55.0
 }
+
+/// Now and then the rope pulls. A batch snapped on while it does is worth two.
+pub fn Game.tide(g: Game) -> bool {
+    if g.book.rope < TIDE_AT || g.book.phase != ALONE { return false }
+    g.clock - (g.clock / 42.0).floor() * 42.0 > 30.0
+}
+
+@export("game_tide")
+pub fn game_tide(g: Game) -> u32 { if g.tide() { 1 } else { 0 } }
 
 @export("game_size")
 pub fn game_size() -> u32 { std.mem.size_of<Game>().to_u32() }

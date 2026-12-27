@@ -14,7 +14,7 @@ pub fn Game.hook_rate(g: Game) -> f64 { g.book.pace * g.tune.arm_rate * g.drive(
 /// Hooks earn metres. They only join the splice once they know the tune.
 priv fn Game.trickle(mut g: Game, metres: f64) {
     g.hang(metres)
-    if g.book.phase == TOGETHER && g.has(OLD_SONG) { g.lay_in(metres * 0.25) }
+    if g.book.phase == TOGETHER && g.has(OLD_SONG) { g.lay_in(g.hook_rate() * 8.0, metres / upper(0.000001, g.hook_rate()) / 18.0) }
 }
 
 pub fn Game.machines(mut g: Game, dt: f64) {

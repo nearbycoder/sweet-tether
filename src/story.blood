@@ -41,7 +41,8 @@ pub const SCENE_SORRY: u64 = 33
 
 // Strands in the finished splice, and the metres that lay one.
 pub const SPLICE_GOAL: f64 = 1048576.0
-pub const SPLICE_UNIT: f64 = 16000000000.0
+// How much of a doubling an ordinary batch lays in, at the pace of the turn.
+pub const SPLICE_UNIT: f64 = 0.015
 pub const HAUL_GOAL: f64 = 7.0
 // A ride with no hurry in it, in seconds.
 pub const RIDE_TIME: f64 = 104.0
@@ -152,6 +153,7 @@ pub fn Game.answered(mut g: Game) {
 
 priv fn Game.come_together(mut g: Game) {
     g.book.phase = TOGETHER
+    g.book.stride = upper(1.0, g.forecast() / 60.0)
     g.job = Job { wait: 60.0 }
     g.kept_live = 0
     g.scene_wait = 2.0
@@ -174,13 +176,17 @@ pub fn Game.duet_value(g: Game) -> f64 {
 }
 
 /// Work these metres into the splice.
-pub fn Game.lay_in(mut g: Game, metres: f64) {
+/// Strands double and redouble; a batch ten times longer lays in only a few
+/// times deeper, so that every way of playing reaches the knot.
+pub fn Game.lay_in(mut g: Game, metres: f64, share: f64) {
     if !(metres > 0.0) { return }
-    let deep: f64 = 1.0
+    let deep: f64 = share
     if g.has(SAME_STRIPE) { deep *= 2.0 }
     if g.has(DADS_KNOT) { deep *= 2.0 }
     if g.has(TIGHT_LAY) { deep *= 2.0 }
-    g.book.splice = lower(g.book.splice + metres * deep / SPLICE_UNIT, SPLICE_GOAL)
+    let batches = metres / (8.0 * upper(1.0, g.book.stride))
+    let laid = SPLICE_UNIT * deep * (1.0 + batches).log10() * 3.321928
+    g.book.splice = lower(g.book.splice * (laid * 0.6931471805599453).exp(), SPLICE_GOAL)
 }
 
 /// The last pull. Nothing here can fail; pulling together is only quicker.

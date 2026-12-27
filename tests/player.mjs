@@ -31,21 +31,23 @@ const STEP = 1 / 60
 const random = seed => () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }
 
 /// skill: how often a throw meets the glint. wants: how much each shelf appeals.
-export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, patience = 0.25, look = 0.8, pauses = 0.05, masters = [92, 95, 98], fit = [], flavours, watch, engine } = {}) {
+export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, patience = 0.25, look = 0.8, pauses = 0.05, masters = [92, 95, 98], fit = [], prefer, flavours, watch, engine } = {}) {
   const e = engine ?? open(), { wasm, game, s } = e, chance = random(seed)
-  const log = { events: [], buys: 0, stalls: [], bought: [] }
+  const log = { events: [], buys: 0, stalls: [], bought: [], rules: [[0, 'pull, throw, glint']] }
   const note = (what, extra) => { log.events.push([s.book.played, what, extra]); watch?.(s, what, extra) }
   let grade = 0, phase = 0, nextShop = 6, lastBuy = 0, plan = null, idle = 0, mark = 0, throwsSeen = 0
   const slack = () => s.book.slack
   const shelf = i => i < 22 ? 'hands' : i < 44 ? 'kettle' : i < 66 ? 'brass' : i < 82 ? 'rope' : i < 92 ? 'ends' : 'master'
+  // On a card of three this player takes the side that suits them.
+  const passed = i => { if (!prefer) return false; for (let n = 0; n < 2; n++) { const r = wasm.game_rival(i, n); if (r !== 99 && shelf(r) === prefer && shelf(i) !== prefer) return true } return false }
   const shop = () => {
     // Things that are free: the master cards and the fittings this player likes.
     for (const m of [...masters, ...fit]) if ([2, 4].includes(wasm.game_offer(game, m)) && (m >= 92 || wasm.game_offer(game, m) === 4)) if (wasm.game_buy(game, m)) note('master', m)
     for (let guard = 0; guard < 12; guard++) {
       let best = null, value = 0
       for (let i = 0; i < 92; i++) {
-        if (wasm.game_offer(game, i) !== 2) continue
-        const cost = wasm.game_cost(i), gain = Math.max(1.03, wasm.game_preview(game, i))
+        if (wasm.game_offer(game, i) !== 2 || passed(i)) continue
+        const cost = wasm.game_cost(game, i), gain = Math.max(1.012, wasm.game_preview(game, i))
         const v = (gain - 1) * (wants[shelf(i)] ?? 1) / cost ** 0.8
         if (v > value) { value = v; best = { i, cost } }
       }
@@ -59,7 +61,7 @@ export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, pati
       if (!best || best.cost > slack()) {
         if (best && s.book.pace > 0 && (best.cost - slack()) / (wasm.game_forecast(game) / 60) > 90) {
           let done = false
-          for (let i = 0; i < 92; i++) if (wasm.game_offer(game, i) === 2 && wasm.game_cost(i) < slack() * .6) { done = wasm.game_buy(game, i); if (done) { bought(i); break } }
+          for (let i = 0; i < 92; i++) if (wasm.game_offer(game, i) === 2 && !passed(i) && wasm.game_cost(game, i) < slack() * .6) { done = wasm.game_buy(game, i); if (done) { bought(i); break } }
           if (done) continue
         }
         break
@@ -88,7 +90,15 @@ export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, pati
     if (s.book.grade >= 1) wasm.game_recipe(game, 0, list[0], 0)
     for (let k = 1; k <= slots; k++) wasm.game_recipe(game, k, list[k] ?? 99, k)
   }
+  // Every new thing to do or to think about, the first time it happens.
+  const rules = new Set(), rule = (name, when) => { if (when && !rules.has(name)) { rules.add(name); log.rules.push([s.book.played, name]) } }
+  const learn = () => {
+    const b = s.book, own = i => b.own[i] === 1
+    rule('hooks', own(44)); rule('springy, stripes', b.grade >= 1); rule('parcels', s.job.kind === 1); rule('reactions, masters', b.grade >= 2); rule('double loops', b.grade >= 3); rule('frays', s.job.kind === 2)
+    rule('shadow', b.rope > K.SHADOW_AT); rule('split cracks', b.grade >= 4); rule('junk', s.job.kind === 3); rule('comet', b.comet >= 1); rule('overfold', b.grade >= 5); rule('tide', wasm.game_tide(game)); rule('turn', b.phase >= 1); rule('duet', s.view === 2); rule('haul', b.phase === 3); rule('ride', b.phase === 4)
+  }
   while (s.book.played < limit) {
+    learn()
     if (s.book.played - lastBuy > 2400) { note("stuck"); break }
     if (s.book.phase !== phase) { phase = s.book.phase; note('phase', phase) }
     if (s.book.grade !== grade) { grade = s.book.grade; note('grade', grade); recipe() }

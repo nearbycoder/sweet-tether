@@ -15,30 +15,34 @@ pub fn Game.retune(mut g: Game) {
     if g.has(DOUBLE_BOILER) { t.cap += 1 }
     if g.has(SLOW_SET) { t.cap += 1 }
     if g.has(TIRELESS) { t.cap += 1 }
+    if g.has(DOUBLE_THROW) { t.cap += 1 }
+    if g.has(THIRD_STRIPE) { t.cap += 1 }
     if g.has(BOTH_KETTLES) { t.cap += 2 }
     if g.has(HELPING_HOOK) { t.loops += 1 }
     if g.has(THIRD_HOOK) { t.loops += 1 }
     if g.has(CATS_CRADLE) { t.loops += 1 }
-    if g.has(CONVEYOR) { t.start_folds += 1 }
+    if g.has(QUICK_REGRIP) { t.start_folds += 1 }
+    if g.has(CONVEYOR) { t.start_folds += 3 }
     // Reach and rhythm.
     if g.has(SHOULDER_WORK) { t.reach = 2.68; t.length *= 1.33 }
-    if g.has(ROLLED_SLEEVES) { t.pull *= 1.35 }
-    if g.has(QUICK_HANDS) { t.pull *= 1.65 }
-    if g.has(SLOW_HANDS) { t.pull *= 0.77; t.length *= 1.8 }
-    if g.has(QUICK_REGRIP) { t.swing = 0.27 }
+    if g.has(ROLLED_SLEEVES) { t.pull *= 1.6 }
+    if g.has(QUICK_HANDS) { t.pull *= 2.2 }
+    if g.has(SLOW_HANDS) { t.pull *= 0.77; t.length *= 1.4 }
+    if g.has(QUICK_REGRIP) { t.swing = 0.22 }
     if g.has(WAXED_MITTENS) { t.window += 0.05 }
     if g.has(DADS_RHYTHM) { t.window *= 1.0 + 0.1 * lesser(g.hands.streak, 10).to_f64() }
     if g.has(SECOND_GLINT) { t.glint_every = 0.72 }
     if g.has(SHINE) { t.shine = 0.30 }
-    if g.has(MIRROR_GLAZE) { t.shine *= 2.0 }
-    if g.has(PICTURE_ROCK) || g.has(CATS_CRADLE) { t.shine *= 0.5 }
+    if g.has(MIRROR_GLAZE) { t.shine *= 3.0 }
+    if g.has(PICTURE_ROCK) { t.shine *= 0.5 }
     if g.has(STREAK_RIBBON) { t.streak_gain = 0.06 }
+    if g.has(DADS_RHYTHM) { t.streak_gain *= 2.0 }
     if g.has(LONG_NOTE) { t.streak_cap = 25 }
     if g.has(BIG_ARMFUL) { t.volume = 1.38; t.length *= 1.3 }
     // Heat.
     if g.has(HEAT_LAMP) { t.lamp = 3.0 }
     if g.has(COPPER_JACKET) { t.start_heat = 0.62 }
-    if g.has(LOOM) { t.length *= 1.35 }
+    if g.has(LOOM) { t.length *= 1.8 }
     if g.has(WINCH) { t.length *= 1.25 }
     if g.has(DOUBLE_LAY) { t.length *= 1.3 }
     if g.has(LONG_FALL) && g.book.rope > 58000000.0 { t.length *= 1.4 }
@@ -47,6 +51,7 @@ pub fn Game.retune(mut g: Game) {
     for _i in 0..g.book.grade { t.length *= GRADE_GAIN }
     for _i in 0..g.book.ranks[1] { t.length *= 1.2 }
     t.length *= 1.0 + 0.02 * lesser(g.book.postcards, 25).to_f64()
+    if g.has(TASTE_MEMORY) { t.length *= 1.0 + 0.05 * lesser(g.book.tasted_count, 30).to_f64() }
     // Stripes: one from Soft Ball sugar, and more from the shelf.
     if g.book.grade >= 1 { t.slots = 1 }
     if g.has(SECOND_STRIPE) { t.slots += 1 }
@@ -56,16 +61,17 @@ pub fn Game.retune(mut g: Game) {
     if g.has(ALBERT) { t.arms += 1 }
     if g.has(MAUD) { t.arms += 1 }
     if g.has(TWINS) { t.arms += 2 }
-    if g.has(AUNTIES) { t.arms += 3 }
-    if g.has(CHOIR) { t.arms += 4 }
+    if g.has(AUNTIES) { t.arms += 4 }
+    if g.has(CHOIR) { t.arms += 5 }
     let each: f64 = 0.09
-    if g.has(BRAIDING) && t.arms > 0 { each *= 1.0 + 0.06 * (t.arms - 1).to_f64() }
+    if g.has(BRAIDING) && t.arms > 0 { each *= 1.0 + 0.10 * (t.arms - 1).to_f64() }
     if g.has(ESCAPEMENT) { each *= 1.4 }
     if g.has(WARP_AND_WEFT) && r.stripes[0] < FLAVOURS { each *= 1.5 }
-    if g.has(PERPETUAL_MOTION) { each *= 3.7 }
-    if g.has(MIRROR_GLAZE) { each *= 0.5 }
+    if g.has(PERPETUAL_MOTION) { each *= 3.6 }
+    if g.has(MIRROR_GLAZE) { each *= 0.67 }
+    if g.has(CATS_CRADLE) { each *= 1.5 }
     if g.has(ORCHESTRA) { each *= 1.0 + 0.12 * lesser(g.hands.streak, t.streak_cap).to_f64() }
-    for _i in 0..g.book.ranks[2] { each *= 1.25 }
+    for _i in 0..g.book.ranks[2] { each *= 1.4 }
     t.arm_rate = each * t.arms.to_f64()
     // Albert is worth two of anybody else, and knows it.
     if t.arms > 0 { t.arm_rate += each }
@@ -76,8 +82,8 @@ pub fn Game.retune(mut g: Game) {
     }
     if g.has(FLYWHEEL) { t.spin_gain = 0.14 }
     if g.has(HEAVY_RIM) { t.spin_loss = 0.02 }
-    if g.has(OVERDRIVE) { t.spin_cap = 1.5 }
-    if g.has(GOVERNOR) { t.spin_floor = 0.33 }
+    if g.has(OVERDRIVE) { t.spin_cap = 2.0 }
+    if g.has(GOVERNOR) { t.spin_floor = 0.67 }
     // Help.
     if g.book.help == 1 { t.window *= 1.6 }
     if g.book.help == 2 { t.window *= 2.4 }
@@ -101,7 +107,7 @@ pub fn Game.season(mut g: Game) {
 pub fn Game.stripe_value(g: Game) -> f64 {
     let v: f64 = 1.0
     let s = g.slice
-    let strong: f64 = if g.has(REACTION_PAN) { 1.6 } else { 1.0 }
+    let strong: f64 = if g.has(REACTION_PAN) { 2.2 } else { 1.0 }
     if g.has(PICTURE_ROCK) { strong *= 2.0 }
     for r in 0..REACTIONS {
         let k = s.reaction(r) * strong
@@ -112,7 +118,7 @@ pub fn Game.stripe_value(g: Game) -> f64 {
     }
     v *= 1.0 + 0.4 * unit(s.taste(LIQUORICE))
     let kinds = s.kinds()
-    if g.has(SEVEN_LAYERS) { v *= 1.0 + 0.12 * kinds.to_f64() }
+    if g.has(SEVEN_LAYERS) { v *= 1.0 + 0.10 * kinds.to_f64() }
     if g.has(ROCK_HEART) && kinds >= 4 { v *= 1.6 }
     if g.has(BOLD_BANDS) {
         for f in 0..FLAVOURS { if s.taste(f) > 0.8 { v *= 1.2 } }
@@ -133,35 +139,36 @@ pub fn Game.forecast(g: Game) -> f64 {
     let caught = 0.7
     let loops = t.loops.to_f64()
     if g.book.grade >= 3 { loops += 0.333 }
-    if g.has(DOUBLE_THROW) { loops += caught / 3.0 }
+    if g.has(DOUBLE_THROW) { loops += caught / 2.0 }
     if g.book.recipe_has(LEMON) { loops += caught / 4.0 }
     let start = t.start_folds.to_f64()
-    if g.has(ENCORE) { start += 0.5 }
+    if g.has(ENCORE) { start += 1.0 }
     let folds = t.cap.to_f64()
     let throws = upper(1.0, ((folds - start) / loops).ceil())
     if g.book.grade >= 5 { folds += 1.2 }
     // The finished slice, tried out in advance.
     let trial: Game = g
     trial.rehearse()
-    let clean = throws * caught * (if g.has(HELD_BREATH) { 2.5 } else { 1.0 })
+    let clean = throws * caught * (if g.has(HELD_BREATH) { 3.0 } else { 1.0 })
     let streak = lower(4.0 + caught * 6.0, t.streak_cap.to_f64())
     let value: f64 = (folds * 0.6931471805599453).exp() * t.reach * t.length
-    value *= 1.0 + t.shine * clean * (if g.has(PEARL_DUST) && folds >= 8.0 { 1.5 } else { 1.0 })
+    value *= 1.0 + t.shine * clean * (if g.has(PEARL_DUST) && folds >= 5.0 { 1.7 } else { 1.0 })
     value *= 1.0 + t.streak_gain * streak
     value *= trial.stripe_value()
-    if g.has(MIRROR_GLOSS) { value *= 1.35 }
-    if g.has(STEADY_BREATH) { value *= 1.2 }
-    if g.has(GOLDEN_THREAD) { value *= 1.35 }
-    if g.has(MARBLING) { value *= 1.2 }
-    if g.has(TASTE_MEMORY) { value *= 1.15 }
+    if g.has(MIRROR_GLOSS) { value *= 1.6 }
+    if g.has(STEADY_BREATH) { value *= 1.5 }
+    if g.has(GOLDEN_THREAD) { value *= 1.6 }
+    if g.has(MARBLING) && g.book.recipe.stripes[0] < FLAVOURS { value *= 1.6 }
     if g.has(EVERLASTING) { value *= 2.0 }
-    if g.has(SUGAR_GLASS) { value *= 1.1 }
+    if g.has(SUGAR_GLASS) { value *= 1.4 }
     if g.has(GRAND_FINALE) && t.arms > 0 { value *= 1.4 }
     if g.has(SUN_SAIL) { value *= 1.33 }
     if g.has(SHADE_CLOTH) { value *= 1.4 }
-    if g.has(CLUTCH) { value *= 1.75 }
+    if g.has(CLUTCH) { value *= 1.5 }
+    // A parcel every minute and a half is worth going outside for.
+    if g.has(CANISTERS) || g.has(NIGHT_MAIL) { value *= if g.has(BIGGER_BONBONS) { 1.5 } else { 1.25 } }
     let pull: f64 = 0.72 / t.pull * (if g.book.recipe_has(LIQUORICE) { 1.2 } else { 1.0 })
-    let wait = if g.has(FOLLOW_THROUGH) { 0.42 } else { 0.62 }
+    let wait = if g.has(FOLLOW_THROUGH) { 0.62 - 0.45 * pull } else { 0.62 }
     if g.has(HELD_BREATH) { wait += t.glint_every }
     let seconds = throws * (pull + wait + t.swing + 0.12) + 0.7
     let hand = value / seconds
