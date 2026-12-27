@@ -66,7 +66,7 @@ export class UI {
   foldShop(on = !document.body.classList.contains('folded')) {
     if (on === document.body.classList.contains('folded')) return
     if (on && $('#shop').contains(document.activeElement)) $('#pull').focus({ preventScroll: true })
-    document.body.classList.toggle('folded', on); $('#shelves').setAttribute('aria-expanded', !on); this.clock = 0; this.measure()
+    document.body.classList.toggle('folded', on); $('#floats').replaceChildren(); $('#shelves').setAttribute('aria-expanded', !on); this.clock = 0; this.measure()
   }
   pin() { $('#pin').setAttribute('aria-pressed', !!this.app.settings.pin) }
   // Open on a shelf where there is something to buy.
@@ -128,6 +128,7 @@ export class UI {
       const r = [0, 1].map(n => this.w.game_rival(i, n)).filter(x => x !== K.EMPTY), o = this.offer(i)
       if (r.length) {
         const all = [i, ...r].sort((a, b) => a - b); all.forEach(x => done.add(x)); if (!o) continue
+        if (o === K.TEASED) { const names = all.map(x => ITEMS[x].name); next.push(`<div class="card later"><span class="name">${names.slice(0, -1).join(', ')} or ${names.at(-1)}</span><span class="tag"></span><span class="about">A choice. Needs ${GRADES[this.w.game_grade(i)].name} sugar.</span></div>`); continue }
         const had = o >= K.FITTED, html = all.map(x => this.card(x, true)).join('')
         ;(had ? pairs : next).push(`<div class="pair"><p>${had ? 'Swap whenever you like' : `One of these ${all.length === 3 ? 'three' : 'two'}, for ${length(this.w.game_cost(this.g, i), true)}. Swapping later is free`}</p>${html}</div>`)
       }
@@ -181,7 +182,7 @@ export class UI {
   rankCards() {
     if (this.s.book.rope < 20 && !this.s.book.grade) return ''
     const names = ['Slow Sugar', 'Finer Sugar', 'Brisk Brass'], does = ['+1 fold', '+20% taffy', 'hooks +40%']
-    return `<p>These melt at the next boil</p>` + names.map((n, r) => r === 2 && this.s.book.own[K.ALBERT] !== 1 ? '' : `<button data-rank="${r}"><b>${n}</b>${does[r]}<br><i></i></button>`).join('')
+    return `<p>${this.s.book.grade < 6 ? "These melt at the next boil" : "As often as you can pay"}</p>` + names.map((n, r) => r === 2 && this.s.book.own[K.ALBERT] !== 1 ? '' : `<button data-rank="${r}"><b>${n}</b>${does[r]}<br><i></i></button>`).join('')
   }
   click(e) {
     const b = e.target.closest('button'), d = b?.dataset; if (!b) { if (e.target.closest('summary')) this.showHad = !this.showHad; return }
@@ -251,7 +252,7 @@ export class UI {
     set('#slack', length(b.slack)); set('#tabslack', length(b.slack, true))
     // Your own pace and the hooks', which add up to the total.
     const hands = b.pace * 60, hooks = S.tune.arms ? this.w.game_hook_rate(this.g) * 60 : 0
-    set('#rate', !b.pace ? '' : hooks ? `${length(hands + hooks, true)} a minute: you ${length(hands, true)}, hooks ${length(hooks, true)}` : length(hands, true) + ' a minute')
+    set('#rate', !b.pace ? '' : length(hands + hooks, true) + ' a minute' + (hooks ? `, ${Math.round(hooks / (hands + hooks) * 100)}% from hooks` : ''))
     const head = $('#head'), top = head.offsetTop + head.offsetHeight + 12; if (top !== this.actTop) $('#acts').style.top = (this.actTop = top) + 'px'
     if (S.hands.mode === 1 && S.hands.held && S.hands.stretch > .12) this.pulling()
     this.along(b.rope); set('#goal', this.goal(need)); this.acts(); this.batch(); this.refresh(); this.hints()
@@ -324,7 +325,7 @@ export class UI {
   }
   // Words that rise from the work. Each finds a clear line, so none cover each other.
   float(text, kind = '', x = this.s.hands.x, y = this.s.hands.y + .25) {
-    const box = $('#floats'), p = this.app.view.project(x, y, .1); for (const o of [...box.children]) if (o.textContent === text) o.remove(); if (box.children.length > 5) box.firstChild.remove()
+    const box = $('#floats'), p = this.app.view.project(x, y, .1); for (const o of [...box.children]) if (o.textContent === text || text.startsWith('Glint') && o.textContent.startsWith('Glint')) o.remove(); if (box.children.length > 5) box.firstChild.remove()
     const e = el('span', { className: kind, textContent: text }); box.append(e)
     const w = e.offsetWidth, h = e.offsetHeight * .92, left = num(p[0] - w / 2, 8, innerWidth - this.app.view.free.right - w - 8), taken = [...box.children].slice(0, -1).map(o => o.spot), b = $('#batch'), m = +b.style.opacity ? b.getBoundingClientRect() : null
     if (m) taken.push([m.left, m.top - 4, m.width, m.height + 4])

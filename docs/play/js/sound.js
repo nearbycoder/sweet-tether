@@ -1,6 +1,6 @@
 // Sound: music that grows with the room, taffy, brass, and two people talking.
 const FILES = `slap1 slap2 slap3 slap4 stretch1 stretch2 stretch3 regrip snapon1 snapon2 crack1 crack2 till tick deny arm1 arm2 arm3 radioon radiooff ping1 ping2
- chime boil pour whoosh flywheel kettle room radiohiss canister parcel fray mend tug munch1 munch2 coo knot sea gull steps`.split(/\s+/)
+ chime boil pour whoosh flywheel kettle room radiohiss canister parcel fray mend tug munch1 munch2 coo knot sea gull steps whistle`.split(/\s+/)
 const MUSIC = { pier: 105, brass: 105, middle: 100, two: 90, both: 0, ride: 0 }
 const url = n => new URL(`../sound/${n}.mp3`, import.meta.url)
 

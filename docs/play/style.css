@@ -90,7 +90,7 @@ body:not([data-kind=keys]) #pull { outline: 0 }
 #purse { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px }
 #purse span { display: block; color: var(--dim); font-size: 15px }
 #slack { font-size: 31px; color: var(--gold); white-space: nowrap }
-#rate { flex: 1; color: var(--dim); font-size: 14px; line-height: 1.2 }
+#purse > div { flex: 1; min-width: 0 } #slack { white-space: nowrap } #rate { min-height: 1.2em; color: var(--dim); font-size: 14px; line-height: 1.2 }
 #fold, #pin { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: none } #pin { margin-right: -6px } #pin[aria-pressed=true] { background: var(--gold); color: var(--ink) }
 #tabs { flex: none; display: flex; padding: 0 10px; gap: 4px; border-bottom: 1px solid var(--line) }
 #tabs button { position: relative; flex: 1 1 0; min-width: 44px; min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 5px 0; border: 0; border-radius: 12px 12px 0 0; background: none; color: var(--dim); font-size: 14px; line-height: 1 }
@@ -149,6 +149,7 @@ textarea { width: 100%; height: 90px; border-radius: 12px; border: 1px solid var
 
 /* Tall screens: the shelves come up from the bottom. */
 @media (max-aspect-ratio: 1/1), (max-width: 760px) and (min-height: 480px) {
+  body:not(.folded) :is(.wish, #batch) { display: none }
   :root { --shop: 0px; --sheet: min(47dvh, 430px) }
   #field { inset: 0 0 var(--sheet) 0 } .folded #field { bottom: 0 } #shop { left: 0; width: auto; top: auto; height: var(--sheet) } .folded #shop { translate: 0 24px } #shelves { right: 10px; bottom: calc(10px + var(--safeb)); min-height: 54px } .folded #talk { bottom: calc(84px + var(--safeb)) } .folded #hint { bottom: calc(150px + var(--safeb)) } #purse { padding: 4px 14px 5px; gap: 10px } #slack { font-size: 27px } .awning { height: 18px }
   #tabs button { min-height: 50px } #head { left: 14px; width: calc(100% - 84px) } #acts { left: 12px; top: calc(134px + var(--safet)) } #hint { bottom: 62px; font-size: 17px } #talk { bottom: 8px } #caption { font-size: 18px } #ranks { padding: 6px 10px 7px } #ranks p { display: none } #ranks button { min-height: 50px; padding: 3px; font-size: 13px; line-height: 1.12 } #ranks button b { font-size: 14px } #goods { padding: 10px 12px } #batch b { font-size: 25px }

@@ -96,7 +96,7 @@ function hear(kind, v, x) {
   if (kind === K.SIG_REACT) a.play('chime', { gain: .6, rate: 1.26 })
   if (kind === K.SIG_STRIPE) a.play('pour', { gain: .4, rate: 1.3 })
   if (kind === K.SIG_BREATH) a.play('ping2', { gain: .25, rate: .5 })
-  if (kind === K.SIG_WHISTLE) { a.play('kettle', { gain: .0 }); a.play('coo', { gain: .5, rate: 1.7 }) }
+  if (kind === K.SIG_WHISTLE) a.play('whistle', { gain: .28, wander: .02 })
   if (kind === K.SIG_JOB) a.play(v === K.JOB_CANISTER ? 'canister' : v === K.JOB_FRAY ? 'fray' : v === K.JOB_JUNK ? 'ping1' : 'tug', { gain: .5, pan: .7 })
   if (kind === K.SIG_HEAVE) a.play('mend', { gain: .5 })
   if (kind === K.SIG_JOB_DONE) a.play('parcel', { gain: .6, pan: .5 })

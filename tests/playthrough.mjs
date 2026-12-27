@@ -122,7 +122,7 @@ while (Date.now() - began < limit) {
   if (s.t > next) {
     next = s.t + 14
     if (s.acts.includes('out')) { await act('out'); continue }
-    if (s.badge) { await shop(); continue }
+    if (s.badge && s.phase !== 1) { await shop(); continue }
   }
   const ready = await p.evaluate(() => run('grab', 6)); if (ready !== 'grab') { if (ready === 'time' && s.phase === 3) await p.evaluate(() => { for (let i = 0; i < 60; i++) tick() }); continue }
   await hand.pull(); const got = await p.evaluate(() => run('glint', 7)); await hand.go(); if (got === 'glint') await p.evaluate(() => { for (let i = 0; i < 4; i++) tick() })

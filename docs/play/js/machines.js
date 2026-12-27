@@ -72,7 +72,7 @@ export class Machines {
     if (this.rope) { this.view.stage.scene.remove(this.rope.mesh); this.rope.geometry.dispose() }
     const path = new T.CatmullRomCurve3([[2.55, .70, -1.45], [2.72, 1.02, -1.62], [3.02, 1.04, -2.1], [3.7, 1.3, -3.4], [5.4, 3.2, -8], [7.5, 7, -22], [8.9, 13.5, -62]].map(p => V(...p)))
     const c = V()
-    this.rope = rope(this.material, (u, o) => { path.getPoint(Math.pow(u, 1.6), c); o[0] = c.x; o[1] = c.y; o[2] = c.z }, u => r * (1 - .35 * u) + u * .10, 60, 260, 8)
+    this.rope = rope(this.material, (u, o) => { path.getPoint(Math.pow(u, 1.6), c); o[0] = c.x; o[1] = c.y; o[2] = c.z }, u => r * (1 - .35 * u) + u * .10, clamp(2.6 / r, 16, 40), 520, 9)
     this.view.stage.scene.add(this.rope.mesh)
     this.view.stage.mirrors[1].hidden.push(this.rope.mesh)
   }
