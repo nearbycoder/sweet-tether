@@ -171,7 +171,7 @@ export class View {
     // Odile holds the free end, and looks at whatever matters.
     const dir = V(k.x[31] - h.x, k.y[31] - h.y, 0); if (dir.lengthSq() < 1e-6) dir.set(1, .2, 0); dir.normalize()
     const talk = this.talking === 'o'
-    this.look.x = near(this.look.x, talk ? .35 : h.mode === 2 ? .25 : 0, 5, dt); this.look.y = near(this.look.y, talk ? .08 : 0, 5, dt)
+    this.look.x = near(this.look.x, talk ? -.34 : h.mode === 2 ? -.12 : h.stretch < .3 ? -.32 : -.08, 5, dt); this.look.y = near(this.look.y, talk ? .08 : 0, 5, dt)
     if (this.mode !== 'ride') this.odile.update(dt, { x: h.x, y: h.y }, h.mode === 1 ? h.stretch : .1, { dir, lookX: this.look.x, lookY: this.look.y, talk })
     // The room.
     const goal = s.book.phase >= 2 ? .5 : Math.pow(s.book.rope / K.MOON_TO_EARTH, .55)

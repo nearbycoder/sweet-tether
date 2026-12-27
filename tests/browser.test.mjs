@@ -42,6 +42,15 @@ for (const name of (process.env.BROWSER ?? 'chromium,firefox,webkit').split(',')
     await p.locator('#menu').click(); await p.locator('#savetext').fill(code.slice(0, -9)); await p.locator('[data-m=load]').click(); assert.match(await p.locator('#savesays').innerText(), /damaged/)
     await p.locator('#savetext').fill(code); await p.locator('[data-m=load]').click(); assert.match(await p.locator('#savesays').innerText(), /Opened/); assert.ok(await p.evaluate(() => sweetTether.s.book.rope) >= rope); await p.context().close()
   })
+  await t.test('Escape opens the menu from play, and closes it again', async () => {
+    const p = await page(b), open = () => p.evaluate(() => !!document.querySelector('dialog[open] #savetext'))
+    for (const from of ['a fresh page', 'the kettle room, clicked']) {
+      if (from !== 'a fresh page') await p.mouse.click(700, 300)
+      assert.equal(await open(), false, from); await p.keyboard.press('Escape'); await p.waitForTimeout(300); assert.equal(await open(), true, `${from}: the menu has to stay open`)
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300); assert.equal(await open(), false, `${from}: and close`)
+    }
+    assert.deepEqual(p.errors, []); await p.context().close()
+  })
   await t.test('nothing runs off the page or gets too small, at nine sizes', async () => {
     const p = await page(b); await ahead(p, 500)
     for (const [width, height] of SIZES) {

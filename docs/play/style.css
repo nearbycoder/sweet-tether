@@ -40,6 +40,8 @@ body:not([data-kind=keys]) #pull { outline: 0 }
 #shelves.can { background: linear-gradient(#fff5e4, #fbe2c2); color: var(--ink); box-shadow: 0 3px 0 #b27c55, 0 8px 26px #0009 } #shelves.can b { color: var(--deep) } #shelves.can small { color: #51343a }
 #shelves.ring { animation: ring .7s ease-out } @keyframes ring { 0% { scale: 1 } 25% { scale: 1.07 } 50% { scale: .98 } 100% { scale: 1 } }
 #head { position: absolute; left: 20px; top: calc(14px + var(--safet)); width: min(340px, calc(100% - 96px)); text-shadow: 0 1px 10px #000c, 0 0 3px #000a }
+/* A soft shadow under the numbers, so the shelves behind don't tangle with them. */
+#head::before { content: ""; position: absolute; z-index: -1; inset: -22px -70px -26px -28px; pointer-events: none; background: radial-gradient(closest-side, #0b080de6 0 52%, #0b080d99 74%, #0b080d00) }
 #distance { display: flex; align-items: baseline; gap: 10px; white-space: nowrap }
 #rope { font-size: clamp(30px, 4.4vw, 46px) }
 #togo { color: var(--dim); font-size: 16px }
@@ -47,7 +49,7 @@ body:not([data-kind=keys]) #pull { outline: 0 }
 #way::before { content: ""; position: absolute; inset: 6px 7px auto; height: 2px; background: #ffe4bd66 }
 #way span::before, #way span::after { content: ""; position: absolute; top: 2px; width: 10px; height: 10px; border-radius: 50% } #way span::before { left: 0; background: #d3cdc6 } #way span::after { right: 0; background: #63a9ee; box-shadow: 0 0 6px #63a9ee }
 #way i { position: absolute; left: 7px; top: 4px; height: 6px; width: 0; min-width: 3px; max-width: calc(100% - 14px); border-radius: 3px; background: repeating-linear-gradient(115deg, var(--coral) 0 6px, var(--cream) 6px 10px, var(--mint) 10px 13px, var(--cream) 13px 17px) }
-#share { font-size: 14.5px; color: var(--dim) } #share:empty { display: none }
+#share { font-size: 15.5px; color: #f1dfcd } #share:empty { display: none }
 #leg { margin-top: 5px } .gauge { height: 7px; margin-top: 4px; border-radius: 4px; background: #000a; box-shadow: 0 0 0 1px #ffe4bd38; overflow: hidden } .gauge i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--gold) }
 #goal { font-size: 16px; color: var(--cream) }
 .round { position: absolute; right: 14px; top: calc(12px + var(--safet)); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffe4bd55; background: #1d141ccc; color: var(--cream) }

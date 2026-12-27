@@ -6,7 +6,7 @@ import * as T from '../vendor/three.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x) }
-const DOWN = V(0, -1, 0), Z = V(0, 0, 1)
+const DOWN = V(0, -1, 0), Z = V(0, 0, 1), REACH = .28
 
 class Spring {
   constructor(x = 0, k = 120, d = 14) { this.x = x; this.v = 0; this.k = k; this.d = d }
@@ -76,18 +76,33 @@ export class Performer {
   }
   // The mouth is a small patch of rows laid over the face and reshaped live.
   mouth() {
-    const nx = 17, ny = 7, { y: my } = this.o.face, ray = new T.Raycaster(), head = this.parts.head
-    this.head.updateMatrixWorld(true); this.root.updateMatrixWorld(true)
-    const toLocal = this.head.matrixWorld.clone().invert()
-    this.faceZ = (x, y) => {
-      const key = Math.round(x * 250) + ',' + Math.round(y * 250)
-      this.zs ??= {}
-      if (this.zs[key] === undefined) {
-        ray.set(V(x, y, 1).applyMatrix4(this.head.matrixWorld), V(0, 0, -1).transformDirection(this.head.matrixWorld))
-        const hit = ray.intersectObject(head, true)[0]
-        this.zs[key] = hit ? hit.point.applyMatrix4(toLocal).z : .12
+    const nx = 17, ny = 7, { y: my } = this.o.face, head = this.parts.head
+    this.head.updateMatrixWorld(true)
+    // The front of the face, as flat triangles. Casting a ray for every point
+    // of the mouth took half a second.
+    const toLocal = this.head.matrixWorld.clone().invert(), tris = [], [A, B, C] = [V(), V(), V()], cy = my - this.o.head
+    head.traverse(o => {
+      if (!o.isMesh) return
+      const m = toLocal.clone().multiply(o.matrixWorld), p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count
+      for (let i = 0; i < n; i += 3) {
+        [A, B, C].forEach((v, k) => v.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m))
+        const lx = Math.min(A.x, B.x, C.x), hx = Math.max(A.x, B.x, C.x), ly = Math.min(A.y, B.y, C.y), hy = Math.max(A.y, B.y, C.y), d = (B.y - C.y) * (A.x - C.x) + (C.x - B.x) * (A.y - C.y)
+        if (Math.max(A.z, B.z, C.z) > 0 && lx < .12 && hx > -.12 && ly < cy + .08 && hy > cy - .09 && Math.abs(d) > 1e-12) tris.push([lx, hx, ly, hy, A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, d])
       }
-      return this.zs[key]
+    })
+    const cast = (x, y) => {
+      let z = -1
+      for (const [lx, hx, ly, hy, ax, ay, az, bx, by, bz, qx, qy, qz, d] of tris) if (x >= lx && x <= hx && y >= ly && y <= hy) {
+        const u = ((by - qy) * (x - qx) + (qx - bx) * (y - qy)) / d, v = ((qy - ay) * (x - qx) + (ax - qx) * (y - qy)) / d, w = 1 - u - v
+        if (u > -1e-6 && v > -1e-6 && w > -1e-6) z = Math.max(z, u * az + v * bz + w * qz)
+      }
+      return z > 0 ? z : .12
+    }
+    // Looked up every 4 mm and smoothed between, or the skin shows through the mouth.
+    const zs = {}, at = (i, j) => zs[i * 1000 + j] ??= cast(i / 250, j / 250)
+    this.faceZ = (x, y) => {
+      const i = Math.floor(x * 250), j = Math.floor(y * 250), u = x * 250 - i, v = y * 250 - j
+      return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
     }
     const g = new T.BufferGeometry(), index = []
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; index.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1) }
@@ -164,7 +179,7 @@ export class Performer {
     // The head stays level and watches the work.
     const neck = V(0, this.o.head - this.o.chest, 0).applyQuaternion(local).add(chest.position)
     this.head.position.copy(neck)
-    this.look.to(state.lookX ?? 0, dt); this.nod.to((state.lookY ?? 0) + .05 - .16 * pull + .25 * reachUp, dt)
+    this.look.to((state.lookX ?? 0) - .20 * reachUp * side, dt); this.nod.to((state.lookY ?? 0) + .05 - .16 * pull + .25 * reachUp, dt)
     this.head.quaternion.setFromEuler(new T.Euler(-this.nod.x * .7, this.look.x + Math.sin(t * .7) * .03, (this.lean.x * .45 + Math.sin(t * 1.1) * .015) * side, 'YXZ'))
     // Hair, pin and bow trail behind.
     const hx = this.hairX.to(clamp(-(this.x.v * .055 + this.lean.v * .10) * side, -.3, .3), dt), hy = this.hairY.to(clamp(-this.dip.v * .16 - breathe, -.12, .12), dt)
@@ -227,15 +242,17 @@ export class Performer {
     for (const [i, f] of this.feet.entries()) {
       // A wide stance under load: one boot braced toward the hook.
       const near = f.s * side > 0 ? 1 : -1
-      const want = rx + side * (near * (.10 + .10 * pull) + .07 * pull) * (this.o.stance ?? 1), other = this.feet[1 - i]
+      const want = rx + side * (near * (.10 + .07 * pull) + .04 * pull) * (this.o.stance ?? 1), other = this.feet[1 - i]
       const off = want - f.x
-      if (f.t >= 1 && other.t > .55 && Math.abs(off) > .13) { f.t = 0; f.from = f.x }
+      if (f.t >= 1 && (other.t > .55 && Math.abs(off) > .11 || Math.abs(off) > .22)) { f.t = 0; f.from = f.x }
       if (f.t < 1) {
         f.t = Math.min(1, f.t + dt / (Math.abs(off) > .4 ? .13 : .19))
         const e = f.t * f.t * (3 - 2 * f.t)
         f.x = f.from + (want - f.from) * e; f.lift = Math.sin(f.t * Math.PI) * .055
         if (f.t >= 1) this.onStep?.()
       } else f.lift = 0
+      // However fast she backs away, both boots stay under the skirt.
+      const far = clamp(f.x - rx, -REACH, REACH); if (rx + far !== f.x) { f.from += rx + far - f.x; f.x = rx + far }
       f.o.position.set(f.x, f.lift, z + (near > 0 ? -.07 : .12))
       f.o.rotation.set(0, this.yaw.rotation.y - side * near * .16, 0)
       f.o.rotateX(f.lift * 4)

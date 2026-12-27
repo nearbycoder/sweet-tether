@@ -47,7 +47,10 @@ export class Places {
   need(name, build) {
     if (this.asked[name]) return
     this.asked[name] = true
-    this.view.load(name).then(g => { this.got[name] = build(g.scene); this.view.fresh = true }).catch(() => { this.asked[name] = false })
+    this.view.load(name).then(async g => { // One at a time, with a breath between, so that no frame has to wait for two.
+      const turn = this.turn; let done; this.turn = new Promise(r => done = r); await turn; await new Promise(r => setTimeout(r, 50))
+      try { this.got[name] = build(g.scene); this.view.fresh = true } finally { done() }
+    }).catch(() => { this.asked[name] = false })
   }
   ahead() {
     const b = this.s.book

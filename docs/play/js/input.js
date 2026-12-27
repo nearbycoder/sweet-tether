@@ -47,7 +47,9 @@ export class Input {
     }
     if (on && !e.repeat) {
       if (/^Digit[1-6]$/.test(c)) return this.ui.tab(+c[5] - 1)
-      if (c === 'KeyB') return this.ui.boil(); if (c === 'KeyH') return this.ui.hatch(); if (c === 'KeyM') return this.ui.mute(); if (c === 'KeyP' || c === 'Escape') return this.ui.menu()
+      if (c === 'KeyB') return this.ui.boil(); if (c === 'KeyH') return this.ui.hatch(); if (c === 'KeyM') return this.ui.mute(); if (c === 'KeyP') return this.ui.menu()
+      // The browser closes a dialog on Escape, and would close this one with the press that opened it.
+      if (c === 'Escape') { e.preventDefault(); if (!document.body.classList.contains('rolling')) this.ui.menu(); return }
       if (c === 'KeyE') { this.ui.enter(); return e.preventDefault() }
     }
     const pulls = ['Space', 'ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD', 'ArrowUp', 'KeyW', 'ArrowDown', 'KeyS', 'Enter', 'KeyF']

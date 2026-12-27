@@ -3,7 +3,7 @@ import * as T from '../vendor/three.js'
 
 export const TIERS = {
   low: { scale: 1, max: 1.25, samples: 0, mirrors: [0, .42], shadow: 1024, bloom: 4, room: 0 },
-  medium: { scale: 1, max: 1.6, samples: 2, mirrors: [.3, .5], shadow: 1536, bloom: 5, room: 1 },
+  medium: { scale: 1, max: 2, samples: 4, mirrors: [.3, .5], shadow: 1536, bloom: 5, room: 1 },
   high: { scale: 1, max: 2, samples: 4, mirrors: [.45, .7], shadow: 2048, bloom: 5, room: 2 },
 }
 
@@ -49,17 +49,33 @@ export class Stage {
         v=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*v;
         vec3 a=v*(v+.0245786)-.000090537, b=v*(.983729*v+.4329510)+.238081; v=a/b;
         return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.); }
+      // A pixel as it will look: glow, exposure, film curve, and a little of the
+      // candy colour that ACES washes out put back in.
+      vec3 shown(vec2 uv,vec2 o,vec3 glow,vec3 light){
+        vec3 col=vec3(texture2D(tScene,uv+o).r,texture2D(tScene,uv).g,texture2D(tScene,uv-o).b);
+        col=aces((col+glow)*light*1.55);
+        float y=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(y),col,1.12);
+        return mix(col*12.92,1.055*pow(max(col,0.),vec3(1./2.4))-.055,step(.0031308,col)); }
+      float luma(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
       float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       void main(){
         vec2 c=vUv-.5; float r=dot(c,c);
-        vec2 o=c*r*aberration*8.;
-        vec3 col=vec3(texture2D(tScene,vUv+o).r,texture2D(tScene,vUv).g,texture2D(tScene,vUv-o).b);
-        col+=texture2D(tBloom,vUv).rgb*bloom;
-        col*=tint*exposure*(1.-vignette*smoothstep(.12,.62,r));
-        col=aces(col*1.55);
-        // A little of the candy colour that ACES washes out goes back in.
-        float y=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(y),col,1.12);
-        col=mix(col*12.92,1.055*pow(max(col,0.),vec3(1./2.4))-.055,step(.0031308,col));
+        vec2 o=c*r*aberration*8.; vec3 glow=texture2D(tBloom,vUv).rgb*bloom, light=tint*exposure*(1.-vignette*smoothstep(.12,.62,r));
+        // Bright brass against a black sky stays jagged however many samples it
+        // has, because they are averaged before the exposure. So smooth the
+        // edges again here, in the colours that will really be shown.
+        vec2 px=1./size;
+        vec3 mid=shown(vUv,o,glow,light); float m=luma(mid);
+        float a=luma(shown(vUv+px*vec2(-1.,-1.),o,glow,light)),b=luma(shown(vUv+px*vec2(1.,-1.),o,glow,light)),e=luma(shown(vUv+px*vec2(-1.,1.),o,glow,light)),f=luma(shown(vUv+px*vec2(1.,1.),o,glow,light));
+        float lo=min(m,min(min(a,b),min(e,f))),hi=max(m,max(max(a,b),max(e,f)));
+        vec3 col=mid;
+        if(hi-lo>max(.045,hi*.11)){
+          vec2 d=vec2(-((a+b)-(e+f)),(a+e)-(b+f));
+          d=clamp(d/(min(abs(d.x),abs(d.y))+max((a+b+e+f)*.03125,.0078)),-6.,6.)*px;
+          vec3 near=.5*(shown(vUv-d*.1667,o,glow,light)+shown(vUv+d*.1667,o,glow,light));
+          vec3 wide=near*.5+.25*(shown(vUv-d*.5,o,glow,light)+shown(vUv+d*.5,o,glow,light)); float w=luma(wide);
+          col=w<lo||w>hi?near:wide;
+        }
         col+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*grain;
         gl_FragColor=vec4(col*(1.-fade),1.);
         #ifdef CLEAR

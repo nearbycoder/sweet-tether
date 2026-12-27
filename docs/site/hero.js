@@ -72,7 +72,7 @@ export async function hero(canvas, pad, tell) {
     u.uGlint.value = Math.min(g / K.GLINT_RUN, 1) * skein.length(); u.uGlintPower.value = shiny ? 3 * (1 - clamp((g - K.GLINT_RUN) * 4)) : 0; u.uFlash.value = gleam * .3
     skein.update(); tail.update()
     const dir = V(k.x[31] - h.x, k.y[31] - h.y); if (dir.lengthSq() < 1e-6) dir.set(1, .2, 0)
-    her.update(dt, { x: h.x, y: h.y }, h.mode === 1 ? h.stretch : .1, { dir: dir.normalize(), lookX: 0, lookY: 0 })
+    her.update(dt, { x: h.x, y: h.y }, h.mode === 1 ? h.stretch : .1, { dir: dir.normalize(), lookX: h.mode !== 1 || h.stretch < .3 ? -.32 : -.08, lookY: 0 })
   }
   const box = engine.claim(8 * K.SAVE_CELLS)
   let time = 0; frame(); step(1 / 60); stage.render(0)

@@ -392,7 +392,8 @@ priv fn swing(mut g: Game, held: u64, dt: f64) {
     g.hands.x = g.skein.x[last]
     g.hands.y = g.skein.y[last]
     g.hands.aim_x = lower(g.hands.x, HOOK_X - 0.12)
-    g.hands.aim_y = g.hands.y
+    // The arms come down after a throw, out of the way of a face.
+    g.hands.aim_y = lower(g.hands.y, REST_Y)
     // Springy sugar throws itself back out to meet you.
     if g.hands.last_perfect == 1 && g.book.grade >= 1 && !g.heaving() {
         let out = if g.has(FOLLOW_THROUGH) || (g.view == DUET && g.has(ANSWERING_PULL)) { 0.94 } else { 0.28 }
