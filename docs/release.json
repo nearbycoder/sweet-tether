@@ -1,0 +1,20 @@
+{
+  "title": "Sweet Tether",
+  "slug": "sweet-tether",
+  "series": "Idle Hands",
+  "tagline": "384,400 kilometres of taffy. Start pulling.",
+  "play": "play/",
+  "repo": "https://github.com/nearbycoder/sweet-tether",
+  "cover": "media/cover.jpg",
+  "screenshots": ["media/1-first-pull.webp", "media/2-the-glint.webp", "media/3-the-recipe.webp", "media/4-the-brass.webp", "media/5-outside.webp", "media/6-the-braid.webp", "media/7-far-out.webp"],
+  "trailer": "media/trailer.mp4",
+  "trailerHD": "media/trailer-1080.mp4",
+  "poster": "media/poster.jpg",
+  "captions": "media/trailer.vtt",
+  "transcript": "media/transcript.txt",
+  "voice": "media/voice.mp3",
+  "voiceText": "Bea? The last ferry's not coming. So I'm making a rope.",
+  "voiceName": "Odile Quince",
+  "wasm": "play/game.wasm",
+  "upgradeCount": 101
+}

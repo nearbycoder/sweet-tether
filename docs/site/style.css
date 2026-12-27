@@ -1,0 +1,67 @@
+@font-face { font-family: Sansita; src: url(../play/fonts/sansita.woff2) format("woff2"); font-weight: 300 900; font-display: swap }
+@font-face { font-family: Alegreya; src: url(../play/fonts/alegreya-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Alegreya; src: url(../play/fonts/alegreya-500.woff2) format("woff2"); font-weight: 500; font-display: swap }
+@font-face { font-family: Alegreya; src: url(../play/fonts/alegreya-700.woff2) format("woff2"); font-weight: 700; font-display: swap }
+:root { --cream: #fff0d9; --dim: #dcc8b8; --ink: #2a1a1e; --coral: #e4573f; --deep: #a92f25; --gold: #ffd98a; --brass: #e0ac52; --rope: 50vw; --gap: 84px }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+html, body { overflow-x: clip } html { scroll-behavior: smooth; background: #0b080d; -webkit-text-size-adjust: 100% }
+body { margin: 0; color: var(--cream); font: 500 20px/1.5 Alegreya, "Gill Sans", "Trebuchet MS", sans-serif; background: linear-gradient(#070509, #06060f 30%, #070b20 62%, #030a24 88%, #02081c) }
+h1, h2, .btn, .tag, #mark b, dt { font-family: Sansita, Georgia, serif }
+h2 { font-size: clamp(32px, 3.6vw, 52px); font-weight: 700; line-height: 1.05; margin: 0 0 14px; text-wrap: balance }
+p { margin: 0 0 14px; text-wrap: pretty } a { color: var(--gold); text-underline-offset: 3px } a:hover { color: #fff }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 20; padding: 12px 18px; background: var(--cream); color: var(--ink); border-radius: 12px } .skip:focus { top: 12px }
+#sky { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; pointer-events: none; z-index: 1 }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 8px 28px; border: 0; border-radius: 18px; font-size: 24px; font-weight: 700; text-decoration: none; cursor: pointer; color: var(--ink); background: linear-gradient(#fff5e4, #fbe2c2); box-shadow: 0 3px 0 #b27c55, 0 10px 28px #0009; transition: translate .15s, box-shadow .15s }
+.btn:hover { color: var(--ink); translate: 0 -2px; box-shadow: 0 5px 0 #b27c55, 0 14px 32px #000a } .btn:active { translate: 0 2px; box-shadow: 0 1px 0 #b27c55 }
+.btn.hot { color: #fff; background: linear-gradient(#d2452f, #b23120); box-shadow: 0 3px 0 #6f1a12, 0 10px 28px #0009 } .btn.hot:hover { color: #fff; box-shadow: 0 5px 0 #6f1a12, 0 14px 32px #000a }
+.go { display: flex; flex-wrap: wrap; gap: 14px; margin: 24px 0 14px } .fine { font-size: 17px; color: var(--dim) }
+
+#top { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; z-index: 2; -webkit-mask-image: linear-gradient(#000 86%, #0000); mask-image: linear-gradient(#000 86%, #0000) }
+#shop, #taffy { position: absolute; inset: 0; width: 100%; height: 100%; --at: .72 } #shop { object-fit: cover; object-position: 72% 50% }
+#taffy { opacity: 0; transition: opacity .9s } #taffy.on { opacity: 1 }
+#top::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 95% at 4% 8%, #08050bf0 0, #08050bb0 34%, #08050b00 68%) }
+#pad { position: absolute; left: 14%; right: 6%; top: 42%; bottom: 4%; z-index: 2; cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; border-radius: 30px } #pad:active { cursor: grabbing }
+.title { position: absolute; left: clamp(20px, 5vw, 90px); top: clamp(24px, 7vh, 90px); z-index: 3; pointer-events: none } .title a { pointer-events: auto }
+h1 { margin: 0; font-size: clamp(62px, 8.4vw, 150px); font-weight: 700; line-height: .92; letter-spacing: -.01em; text-shadow: 0 4px 40px #000c; pointer-events: auto; cursor: default; width: max-content } h1 span { display: inline-block; font-weight: var(--w, 700); transition: font-weight .35s, translate .35s; translate: 0 var(--y, 0) }
+.tag { font-size: clamp(23px, 2.2vw, 34px); font-weight: 600; line-height: 1.2; margin: 18px 0 0; text-shadow: 0 2px 16px #000 } .title .fine { text-shadow: 0 1px 8px #000 }
+#pulled { position: absolute; left: 30%; right: 0; bottom: 12%; z-index: 3; margin: 0; text-align: center; font-size: 21px; pointer-events: none; text-shadow: 0 2px 12px #000, 0 0 4px #000 }
+
+#mark { position: fixed; z-index: 4; left: calc(var(--rope) + 40px); top: 50vh; translate: 0 -50%; padding: 6px 14px 7px; border-radius: 12px; background: #1b1219e8; box-shadow: 0 0 0 1.5px var(--brass), 0 8px 24px #000a; white-space: nowrap; opacity: 0; transition: opacity .4s; pointer-events: none; line-height: 1.1; font-variant-numeric: tabular-nums } #mark.on { opacity: 1 }
+#mark b { display: block; font-size: 21px; color: var(--gold) } #mark span { font-size: 15px; color: var(--dim) } #mark::before { content: ""; position: absolute; left: -26px; top: 50%; width: 26px; height: 2px; background: var(--brass) } #mark.flip { left: auto; right: calc(100vw - var(--rope) + 40px) } #mark.flip::before { left: auto; right: -26px }
+
+main { overflow-x: clip; position: relative; z-index: 3; padding: 8vh 0 12vh; pointer-events: none } main > * { pointer-events: auto }
+section { width: min(44vw, 640px); margin-bottom: 24vh; position: relative }
+.left { margin-left: max(4vw, calc(50vw - var(--gap) - 640px)); margin-right: auto } .right { margin-left: calc(50vw + var(--gap)) } .left, .right { width: min(calc(46vw - var(--gap)), 640px) }
+.wide { width: min(92vw, 1080px); margin-inline: auto; padding: clamp(18px, 3vw, 44px); border-radius: 30px; background: #160e16f2; box-shadow: 0 0 0 1.5px #6d4c44, 0 30px 80px #000a }
+.wide::before, .card::before { content: ""; position: absolute; top: -9px; height: 16px; border-radius: 4px 4px 8px 8px; background: repeating-linear-gradient(90deg, #d2452f 0 22px, #fff0d9 22px 44px); box-shadow: 0 3px 8px #0008 } .wide::before { left: 30px; right: 30px }
+.card img { display: block; width: 100%; height: auto; border-radius: 20px; margin-bottom: 22px; box-shadow: 0 0 0 1.5px var(--brass), 0 24px 60px #000c } .card::before { display: none }
+/* A brass peg from the rope to each picture. */
+.card::after { content: ""; position: absolute; top: 60px; width: calc(var(--gap) - 12px); height: 5px; border-radius: 3px; background: linear-gradient(#ffe2a0, #b87a2c 60%, #6c4214) } .right.card::after { right: 100% } .left.card::after { left: 100% }
+.story h2 { font-size: clamp(36px, 4.4vw, 64px) } .story p { font-size: 23px; line-height: 1.45 }
+video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 18px; background: #000; margin: 6px 0 14px } .wide .fine { margin: 0 }
+.thing { position: absolute; border: 0; padding: 0; background: none; cursor: pointer; z-index: 5 } .thing img { display: block; width: 100%; height: auto; pointer-events: none }
+.comet { width: min(34vw, 440px); right: 6vw; margin-top: -46vh; animation: float 9s ease-in-out infinite; -webkit-mask-image: linear-gradient(90deg, #0000 1%, #000 48%); mask-image: linear-gradient(90deg, #0000 1%, #000 48%) } .comet.bite { scale: 1.12 } .thing { transition: scale .25s }
+.junk { width: min(26vw, 260px); left: 12vw; margin-top: -42vh; animation: spin 40s linear infinite } .junk.sold { animation: away 2.4s ease-in forwards } @keyframes away { to { transform: translate(-70vw, -60vh) rotate(-300deg) scale(.2) } }
+.earth { position: absolute; right: -4vw; width: min(44vw, 660px); margin-top: -78vh; height: auto; pointer-events: none !important; z-index: -1 }
+@keyframes float { 50% { transform: translateY(-22px) rotate(-3deg) } } @keyframes spin { to { transform: rotate(360deg) } }
+.radio .line { display: flex; align-items: center; gap: 14px; margin: 26px 0 16px; color: var(--dim); font-size: 18px } .line i { position: relative; flex: 1; height: 2px; background: #ffffff55; border-radius: 2px } .line b { position: absolute; left: 0; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 16px var(--gold); opacity: 0 }
+#said { min-height: 64px; font-size: 23px } #said b { font-family: Sansita; margin-right: 8px } #said b.o { color: #ff9b86 } #said b.b { color: #9fd0ff }
+dl { margin: 22px 0 26px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px 40px } dt { font-size: 25px; font-weight: 700; color: var(--gold) } dd { margin: 0 } kbd { font: inherit; font-size: .9em; padding: 1px 9px; border-radius: 7px; background: #3a2834; box-shadow: 0 2px 0 #000 }
+.last { margin-bottom: 0 } .last h2 { font-size: clamp(44px, 6vw, 92px) } .last p { font-size: 26px }
+.wide.keys { margin-bottom: 16vh }
+footer { position: relative; z-index: 0; min-height: 105vh; display: flex; align-items: flex-end; justify-content: center; overflow: hidden } #sea { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 36% 100%; -webkit-mask-image: linear-gradient(#0000, #000 34%); mask-image: linear-gradient(#0000, #000 34%) }
+.foot { position: relative; z-index: 5; width: min(92vw, 860px); margin-bottom: 28px; padding: 22px 28px 12px; border-radius: 22px; background: #0b0f20e6 } details p { font-size: 18px; color: #e6dcd6 } summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--gold) } summary::before { content: "+"; width: 22px; font-weight: 700 } [open] summary::before { content: "–" }
+#note { position: fixed; left: 50%; bottom: 26px; translate: -50% 20px; z-index: 30; margin: 0; padding: 12px 22px; max-width: 90vw; border-radius: 16px; background: var(--cream); color: var(--ink); font: 700 21px/1.25 Sansita, serif; box-shadow: 0 10px 40px #000a; opacity: 0; transition: .35s; pointer-events: none } #note.on { opacity: 1; translate: -50% 0 }
+
+@media (max-width: 860px) {
+  :root { --rope: 22px; --gap: 34px } body { font-size: 19px }
+  section, .left, .right { width: auto; margin-left: 58px; margin-right: 18px; margin-bottom: 17vh } .wide { width: auto; margin-left: 50px; margin-right: 12px; padding: 24px 16px 18px }
+  .card::after, .left.card::after { left: auto; right: 100%; width: 28px } .story p { font-size: 21px } dl { grid-template-columns: 1fr }
+  .comet { width: 62vw; right: -4vw; margin-top: -21vh } .junk { width: 38vw; left: 46vw; margin-top: -19vh } .thing + .card { margin-top: 30vh } .earth { width: 92vw; right: -34vw; margin-top: -34vh; opacity: .55 }
+  #mark, #mark.flip { left: 12px; right: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); translate: none; padding: 5px 12px 6px } #mark::before { display: none } #mark b { font-size: 18px; display: inline } #mark span { margin-left: 5px }
+  .foot { padding: 18px 18px 8px; margin-bottom: 70px } .btn { font-size: 22px; padding: 8px 22px } #pulled { font-size: 19px; bottom: 15% }
+}
+@media (max-aspect-ratio: 4/5) { #shop, #taffy { --at: .5 } #shop { object-position: 50% 50% } #pulled { left: 0 } #pad { left: 0; right: 0; top: 50% } #top::after { background: linear-gradient(#08050be8 0, #08050bb0 34%, #08050b00 56%) } h1 { font-size: clamp(58px, 19vw, 130px); width: auto } .title { right: 20px } }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #top { min-height: 100svh } .title { top: 14px } h1 { font-size: 60px } .tag { margin-top: 8px; font-size: 20px } .tag br { display: none } .go { margin: 12px 0 8px } .btn { min-height: 46px; font-size: 20px } .title .fine { display: none } #pad { left: 40% } }
+@media (prefers-reduced-motion: reduce) { html, body { overflow-x: clip } html { scroll-behavior: auto } *, *::before, *::after { animation: none !important; transition: none !important } }

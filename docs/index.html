@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sweet Tether</title>
+<meta name="description" content="384,400 kilometres of taffy. Start pulling. A free incremental game about a confectioner, a very long rope and the way home from the Moon.">
+<meta name="theme-color" content="#0b080d">
+<meta property="og:title" content="Sweet Tether">
+<meta property="og:description" content="384,400 kilometres of taffy. Start pulling.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nearbycoder.github.io/sweet-tether/">
+<meta property="og:image" content="https://nearbycoder.github.io/sweet-tether/media/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/icon.svg" type="image/svg+xml">
+<link rel="preload" href="play/fonts/sansita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<a class="skip" href="#climb">Skip the taffy</a>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header id="top">
+  <picture><source media="(max-aspect-ratio: 4/5)" srcset="media/shop-tall.webp"><img id="shop" src="media/shop-wide.webp" alt="" width="2560" height="1440" fetchpriority="high"></picture>
+  <canvas id="taffy" aria-hidden="true"></canvas>
+  <div id="pad" tabindex="0" role="application" aria-label="Live taffy. Hold Space to pull and let go to throw it over the hook."></div>
+  <div class="title">
+    <h1>Sweet Tether</h1>
+    <p class="tag">384,400 kilometres of taffy. <br>Start pulling.</p>
+    <p class="go"><a class="btn hot" href="play/" data-play>Play</a><a class="btn" href="#trailer" data-watch>Watch the trailer</a></p>
+    <p class="fine">Free, in your browser. Nothing to install.</p>
+  </div>
+  <p id="pulled" aria-live="polite">Go on, that taffy is real. Pull it.</p>
+</header>
+
+<div id="mark" aria-hidden="true"><b>384,400 km</b><span>to go</span></div>
+
+<main id="climb">
+  <section class="wide" id="trailer">
+    <h2>A minute from the shop</h2>
+    <video id="film" controls playsinline preload="none" width="1280" height="720" poster="media/poster.jpg" aria-label="The Sweet Tether trailer">
+      <source src="media/trailer.mp4" type="video/mp4">
+      <track kind="captions" src="media/trailer.vtt" srclang="en" label="English">
+    </video>
+    <p class="fine"><a href="media/trailer-1080.mp4">Full size, 1080p</a>, or <a href="media/transcript.txt">read it instead</a>.</p>
+  </section>
+
+  <section class="left story">
+    <h2>The last ferry isn’t coming</h2>
+    <p>Odile Quince runs a sweet shop on the Moon. She has one kettle, one hook and plenty of sugar. Her sister Bea is on the boardwalk, one and a third seconds away by radio.</p>
+    <p>So Odile starts making a rope.</p>
+  </section>
+
+  <button class="thing comet" id="comet" aria-label="A comet. Give it something sweet."><img src="media/comet-hungry.webp" alt="" width="520" height="520" loading="lazy"></button>
+
+  <section class="right card">
+    <img src="media/2-the-glint.webp" alt="Odile holds a bright skein of pink, cream and mint taffy stretched to a brass hook. The rope so far is 26.2 kilometres." width="1600" height="900" loading="lazy">
+    <h2>Pull. Wait for the glint. Throw.</h2>
+    <p>Draw the warm taffy out until a flash of light runs from the hook to her hands, then let go. Every fold doubles the strands. Good rhythm pays. Fast fingers don’t.</p>
+  </section>
+
+  <section class="left card">
+    <img src="media/3-the-recipe.webp" alt="The shelves are open beside the shop, showing a round slice of mint and chilli taffy and more flavours to buy." width="1600" height="900" loading="lazy">
+    <h2>Choose what goes in it</h2>
+    <p>Mint sets hard. Chilli keeps its heat. Lay stripes in early and they split into fine threads, or late for bold bands. Cut the taffy open and the pattern is really there.</p>
+  </section>
+
+  <section class="right radio">
+    <h2>Say hello to the Moon</h2>
+    <p>Light takes 1.28 seconds to get there. Nobody can hurry it.</p>
+    <button class="btn" id="hello">Knock knock</button>
+    <div class="line" aria-hidden="true"><span>The pier</span><i><b id="dot"></b></i><span>The Moon</span></div>
+    <p id="said" aria-live="polite"></p>
+  </section>
+
+  <button class="thing junk" id="junk" aria-label="A lost satellite"><img src="media/junk.webp" alt="" width="300" height="300" loading="lazy"></button>
+
+  <section class="left card">
+    <img src="media/6-the-braid.webp" alt="Brass hooks along a rail plait long strands of dark and mint taffy above Odile, while a comet looks in at the window." width="1600" height="900" loading="lazy">
+    <h2>Teach the brass to dance</h2>
+    <p>Hang more hooks and they swing with your throws, passing strands along until the whole ceiling is one slow plait. Run the shop on gloss, on stripes or on machinery. You can’t have all three.</p>
+  </section>
+
+  <section class="right card">
+    <img src="media/5-outside.webp" alt="Outside the glass dome, Odile in a round helmet mends a frayed strand where the rope leaves its drum and climbs toward Earth." width="1600" height="900" loading="lazy">
+    <h2>Look after the rope</h2>
+    <p>Meteorites nibble it. Old satellites drift into it. Something out there has a sweet tooth. Step through the hatch and lend a hand, or stay in and keep the kettle warm.</p>
+  </section>
+
+  <section class="left story">
+    <h2>Every number is a length</h2>
+    <p>Nothing here is a score. What you earn is taffy, measured in metres, and what you don’t spend goes out of the hatch. There are 101 things to buy, a story that ends, and orders to fill after it.</p>
+    <p>Reaching the end takes about two hours. The hooks keep going while you’re away.</p>
+  </section>
+
+  <img class="earth" src="media/earth.webp" alt="" width="900" height="900" loading="lazy">
+
+  <section class="wide keys">
+    <h2>Use whatever is in your hands</h2>
+    <dl>
+      <div><dt>Touch</dt><dd>Drag the taffy away from the hook. Let go to throw.</dd></div>
+      <div><dt>Mouse</dt><dd>Hold and drag. Let go to throw.</dd></div>
+      <div><dt>Keyboard</dt><dd>Hold <kbd>Space</kbd>, let go to throw. <kbd>E</kbd> opens the shelves, <kbd>H</kbd> the hatch, <kbd>B</kbd> boils.</dd></div>
+      <div><dt>Gamepad</dt><dd>Hold <kbd>A</kbd> or the left stick. The D-pad walks the shelves.</dd></div>
+    </dl>
+    <p>You can tap instead of holding, make the glint easier to catch, keep the heat steady, turn off flashes and camera sway, and read captions for every word. Your rope saves itself in this browser, and you can copy it out.</p>
+  </section>
+
+  <section class="right last">
+    <h2>That’s a long way down.</h2>
+    <p>Now make the rope.</p>
+    <p class="go"><a class="btn hot" href="play/" data-play>Play Sweet Tether</a></p>
+  </section>
+</main>
+
+<footer>
+  <img id="sea" src="media/sea.webp" alt="" width="1920" height="1200" loading="lazy">
+  <div class="foot">
+    <p>Made by <a href="https://github.com/nearbycoder">nearbycoder</a>. <a href="https://github.com/nearbycoder/sweet-tether">Read the source</a>, or <a href="https://buymeacoffee.com/nearbycoder">buy me a coffee</a>.</p>
+    <details><summary>Credits</summary>
+      <p>Claude, an AI made by Anthropic, designed the game and wrote its code, words and 3D models. The simulation is written in <a href="https://blood-lang.org">Blood</a> and runs as WebAssembly. The picture is drawn with Three.js, from models built in Blender.</p>
+      <p>The voices, music and sound effects were made with OpenAI audio generation, and the concept paintings with OpenAI image generation. The voices are synthetic and belong to nobody. The Earth is from NASA’s Blue Marble and Black Marble. Lettering is Sansita Swashed and Alegreya Sans, under the SIL Open Font License.</p>
+      <p>The code is under the MIT licence. The pictures, sound and words are under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    </details>
+  </div>
+</footer>
+<p id="note" role="status"></p>
+<script type="module" src="site/page.js"></script>
+</body>
+</html>

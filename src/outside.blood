@@ -30,9 +30,11 @@ pub fn game_job_pay(g: Game) -> f64 { g.job_pay(g.job.kind) }
 
 priv fn Game.next_job(g: Game) -> u64 {
     let turn = (g.book.parcels + g.book.mended) % 3
-    let canisters = g.has(CANISTERS) && !g.has(NIGHT_MAIL)
+    // At the pier, Bea is standing right there.
+    let together = g.book.phase == HOME && g.book.rides % 2 == 1
+    let canisters = g.has(CANISTERS) && !g.has(NIGHT_MAIL) && !together
     if canisters && turn == 0 { return JOB_CANISTER }
-    if g.book.grade >= 4 && turn == 2 { return JOB_JUNK }
+    if g.book.grade >= 4 && turn == 2 && !together { return JOB_JUNK }
     if g.book.rope > FRAY_AT && g.book.phase == ALONE { return JOB_FRAY }
     if canisters { JOB_CANISTER } else { JOB_NONE }
 }

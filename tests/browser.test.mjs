@@ -12,7 +12,7 @@ const { server, url } = await serve(), axe = readFileSync(new URL('../node_modul
 test.after(() => server.close())
 const SIZES = [[390, 844], [360, 640], [844, 390], [667, 375], [768, 1024], [1024, 768], [1280, 720], [1920, 1080], [2560, 1080]]
 // Firefox insists on a home folder it can write a profile into.
-const home = mkdtempSync(join(tmpdir(), 'tether-')); mkdirSync(join(home, 'Library/Application Support'), { recursive: true }); test.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }))
+const home = mkdtempSync(join(tmpdir(), 'tether-')); mkdirSync(join(home, 'Library/Application Support'), { recursive: true }); test.after(() => { try { rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {} })
 const launch = name => playwright[name].launch(name === 'chromium' ? { args: ['--use-angle=metal', '--enable-gpu'] } : name === 'firefox' ? { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } } : {})
 async function page(b, opt = {}, path = 'play/index.html?detail=low') {
   const c = await b.newContext({ viewport: { width: 1280, height: 720 }, ...opt }), p = await c.newPage(); p.errors = []

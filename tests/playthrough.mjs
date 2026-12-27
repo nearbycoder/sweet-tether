@@ -86,6 +86,7 @@ const log = (...x) => console.log(how.padEnd(5), ...x)
 let bought = 0
 const shop = async () => {
   if (how === 'mouse' || how === 'touch') {
+    if (!await p.locator('#shelves').isVisible()) return // Put away while a scene plays.
     await hand.press('#shelves')
     for (let n = 0; n < 12; n++) {
       await p.evaluate(() => { sweetTether.ui.clock = 0; tick(1 / 60) })

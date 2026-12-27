@@ -14,9 +14,10 @@ const pass = (fragmentShader, uniforms, extra = {}) => new T.Mesh(quad, new T.Sh
   vertexShader: screenVertex, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra }))
 
 export class Stage {
-  constructor(canvas, tier = 'high') {
+  // clear: leave the empty parts of the picture see-through, for laying over a page.
+  constructor(canvas, tier = 'high', clear = false) {
     this.canvas = canvas
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' })
+    this.renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: clear, depth: false, stencil: false, powerPreference: 'high-performance' })
     this.renderer.outputColorSpace = T.LinearSRGBColorSpace
     this.renderer.toneMapping = T.NoToneMapping
     this.renderer.shadowMap.enabled = true
@@ -60,8 +61,14 @@ export class Stage {
         float y=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(y),col,1.12);
         col=mix(col*12.92,1.055*pow(max(col,0.),vec3(1./2.4))-.055,step(.0031308,col));
         col+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*grain;
-        gl_FragColor=vec4(col*(1.-fade),1.); }`,
-      { tScene: { value: null }, tBloom: { value: null }, exposure: { value: 1 }, bloom: { value: 1 }, vignette: { value: .3 }, grain: { value: .02 }, fade: { value: 0 }, time: { value: 0 }, aberration: { value: 0 }, tint: { value: new T.Color(1, 1, 1) }, size: { value: new T.Vector2() } })
+        gl_FragColor=vec4(col*(1.-fade),1.);
+        #ifdef CLEAR
+        // Light on its own, such as a glow, still has to cover what is behind it a little.
+        gl_FragColor.a=max(clamp(texture2D(tScene,vUv).a,0.,1.),max(col.r,max(col.g,col.b)));
+        #endif
+      }`,
+      { tScene: { value: null }, tBloom: { value: null }, exposure: { value: 1 }, bloom: { value: 1 }, vignette: { value: .3 }, grain: { value: .02 }, fade: { value: 0 }, time: { value: 0 }, aberration: { value: 0 }, tint: { value: new T.Color(1, 1, 1) }, size: { value: new T.Vector2() } }, clear ? { defines: { CLEAR: 1 }, blending: T.NoBlending } : {})
+    if (clear) this.renderer.setClearColor(0, 0)
     this.setTier(tier)
   }
   setTier(name) {
