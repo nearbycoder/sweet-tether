@@ -39,6 +39,7 @@ export class Places {
     this.dadSlice = new SliceTexture(); this.dadSlice.set(DAD)
     this.bea2 = new SliceTexture(); this.taffy = taffyMaterial(view.noise, this.bea2)
     this.own = new SliceTexture(); this.ropes = taffyMaterial(view.noise, this.own); this.dads = taffyMaterial(view.noise, this.dadSlice)
+    this.bindA = taffyMaterial(view.noise, this.own); this.bindB = taffyMaterial(view.noise, this.dadSlice)      // the knot, which is never cut
     // Two panels of one picture. Everything on the Moon is cut along one line, everything on the pier along the other.
     this.cutMoon = [new T.Plane(V(1, 0, 0), 1e6)]; this.cutPier = [new T.Plane(V(1, 0, 0), 1e6)]
   }
@@ -53,9 +54,23 @@ export class Places {
     if (b.grade >= 1 || b.rope > 9000) this.need('moon', g => this.buildMoon(g))
     if (b.phase >= 1 || b.rope > 6e7) { this.need('pier', g => this.buildPier(g)); this.need('bea', g => this.buildBea(g)) }
   }
+  // Compile what a scene will need before anyone walks into it, in the
+  // background, so that the first look at it does not stutter.
+  rehearse() {
+    const { stage, view } = this, want = [this.got.moon && 'outside', this.got.pier && this.got.bea && 'duet', this.got.pier && this.got.bea && 'ride', this.got.pier && this.got.bea && 'pier'].filter(Boolean), m = want.find(m => !(this.warm ??= new Set()).has(m))
+    if (!m || this.warming || this.mode === m && this.warm.add(m) || this.black > .01) return
+    this.warm.add(m); this.warming = true
+    const was = this.mode, keep = [this.black, view.placed, stage.look.fade]
+    if (m === 'ride') this.buildWay()
+    const r = stage.renderer, seen = []; this.enter(m); r.setRenderTarget(stage.main)
+    stage.scene.traverseVisible(o => { for (const x of [o.material].flat()) if (x) for (const k of ['map', 'normalMap', 'emissiveMap']) if (x[k]) seen.push(x[k]) })
+    const done = r.compileAsync(stage.scene, stage.camera); r.setRenderTarget(null); seen.forEach(t => r.initTexture(t))
+    this.enter(was); [this.black, view.placed, stage.look.fade] = keep
+    done.catch(() => {}).finally(() => this.warming = false)
+  }
   get ready() { return !!(this.got.moon && (this.s.book.phase === 0 || (this.got.pier && this.got.bea))) }
   pick() {
-    this.ahead()
+    this.ahead(); this.rehearse()
     const s = this.s, p = s.book.phase
     let m = 'inside'
     if (p === K.RIDING || (p === K.HOME && s.ride.time > 0 && s.ride.place < 1)) m = 'ride'
@@ -130,7 +145,8 @@ export class Places {
     coil.done(); drum.add(coil.mesh)
     const rope = new Strands(3, 200, 11, this.ropes); root.add(rope.mesh)
     // What a parcel travels in, and the ones already on their way.
-    const can = view.room.kit.canister, cans = Array.from({ length: 7 }, () => { const c = can.clone(); c.visible = false; c.scale.setScalar(1.7); root.add(c); return c })
+    const tin = new T.MeshStandardMaterial({ color: '#ffc46a', metalness: .55, roughness: .34, emissive: '#7a3c10', emissiveIntensity: .35 })
+    const can = view.room.kit.canister, cans = Array.from({ length: 7 }, () => { const c = can.clone(); c.traverse(o => { if (o.isMesh && o.material.name === 'brass' || o.material === shop.get('brass')) o.material = tin }); c.visible = false; c.scale.setScalar(1.7); root.add(c); return c })
     const fray = new Strands(7, 26, 7, this.ropes); fray.mesh.visible = false; root.add(fray.mesh)
     const junk = parts.junk; junk.visible = false; root.add(junk)
     // A sweet jar does for a helmet.
@@ -196,7 +212,7 @@ export class Places {
     for (const o of Object.values(twin)) { o.scale.x = -1; o.frustumCulled = false; o.visible = false; o.castShadow = o.receiveShadow = true; this.scene.add(o) }
     // The hook on this side is never cut either.
     this.view.room.parts.hook.traverse(o => { if (o.isMesh) { o.material = brass; o.userData.whole = true } })
-    this.splice = new Strands(1, 90, 44, this.taffy); this.ropeA = new Strands(1, 90, 26, this.ropes); this.ropeB = new Strands(1, 90, 26, this.dads); this.wrap = new Strands(2, 200, 8, this.dads)
+    this.splice = new Strands(1, 90, 44, this.taffy); this.ropeA = new Strands(1, 130, 26, this.bindA); this.ropeB = new Strands(1, 130, 26, this.bindB); this.wrap = new Strands(2, 200, 8, this.bindB)
     for (const [n, x] of Object.entries({ splice: this.splice, knotA: this.ropeA, knotB: this.ropeB, wrap: this.wrap })) { x.mesh.visible = false; this.scene.add(x.mesh); twin[n] = x.mesh }
     // The seam: a line of light on either side of the gap.
     const seam = this.seam = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: new T.Color(1.5, 1.05, .62), side: T.DoubleSide })); seam.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(24), 3)); seam.geometry.setIndex([0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6]); seam.frustumCulled = false; this.scene.add(seam); twin.seam = seam; seam.visible = false
@@ -267,19 +283,22 @@ export class Places {
     tw.splice.visible = !H
     if (!H) { const r = .030 + .095 * share + .010 * this.pulse; this.splice.set(0, (u, o) => { path.getPoint(u, c); o[0] = c.x; o[1] = c.y + beat; o[2] = c.z }, u => r * (.72 + .28 * Math.pow(Math.abs(Math.cos(u * 3.1416)), 1.4)) * (1 + .5 * Math.exp(-Math.pow((u - .5) * 9, 2)) * share), 0, 1); this.splice.done() }
     for (const x of ['knotA', 'knotB', 'wrap']) tw[x].visible = H
-    if (H) this.tie(this.tall ? path.getPoint(.5) : V(f.c, 2.20, .12), this.tall ? .075 : 0, f.q, this.tall ? 1.0 : mix(.50, .34, f.q), .046 - .010 * f.q, this.tall ? 0 : .34)
+    if (H) this.tie(this.tall ? V(f.c, -.48, 0).lerp(E, .24) : V(f.c, 2.30, .34), this.tall ? .05 : 0, f.q, this.tall ? .62 : mix(.80, .66, f.q), .058, this.tall ? .02 : .34)
     const R = view.room; R.hatchLight.position.set(2 * f.c + (this.tall ? .2 : .6), f.dy + 2.5, -1.1); R.hatchLight.intensity = 9; R.hatchLight.color.set('#ffb25e')
     R.key.intensity = 2.5; R.cool.intensity = 1.1
   }
-  // Two bights, one through the other, drawn tight and then bound.
+  // A reef knot: two bights, each lying over the legs of the other, drawn
+  // tight as q goes to one and then bound on both sides.
   tie(at, turn, q, half, r, droop = 0) {
-    const c = Math.cos(turn), sn = Math.sin(turn), tip = mix(.24, .05, q), wide = mix(.20, .105, q), t = this.time, sc = droop ? 1 : Math.min(1, half / .46)
-    const put = (o, x, y0, z0) => { const y = y0 * .81 - z0 * .59, z = y0 * .59 + z0 * .81; o[0] = at.x + x * c - y * sn; o[1] = at.y + x * sn + y * c; o[2] = at.z + z }
-    const bight = (u, side, o) => { const a = (u - .5) * 2, e = 1 - Math.pow(Math.abs(a), 1.7), x = -half + (half + tip * sc) * Math.pow(e, .62), w = wide * sc * Math.sin(clamp(a * 1.35, -1, 1) * Math.PI / 2) * ease(0, .42, e) * (1 + .4 * Math.sin(e * 3.14)), y = w * (side ? .30 : 1), z = w * (side ? 1 : -.30) * (side ? 1 : 1); side ? put(o, -x, y, z) : put(o, x, y, z); o[1] -= droop * Math.pow(1 - e, 1.6) }
-    const fat = u => r * sc * (.8 + .2 * ease(0, .2, Math.min(u, 1 - u)))
-    this.ropeA.set(0, (u, o) => bight(u, 0, o), fat, 0, 1); this.ropeB.set(0, (u, o) => bight(u, 1, o), fat, 0, 1); this.ropeA.done(); this.ropeB.done()
-    const w = ease(.55, 1, q), R = (r * 1.9 + .02) * sc
-    for (let j = 0; j < 2; j++) this.wrap.set(j, (u, o) => { const a = u * w * 9 * 6.2832 + j * 3.1416, x = (j ? 1 : -1) * (.11 + .20 * u * w) * sc; put(o, x, Math.cos(a) * R, Math.sin(a) * R) }, () => .020 * sc * Math.min(1, w * 6), .35 + j * .3, .45 + j * .3)
+    const c = Math.cos(turn), sn = Math.sin(turn), wide = mix(3.9, 2.5, q) * r, tip = mix(6.5, 2.7, q) * r, pair = 1.12 * r, legs = half + tip, bend = Math.PI * wide, all = 2 * legs + bend
+    const put = (o, side, x0, y0, z0) => { const x = side ? -x0 : x0, y = y0 * .94 - z0 * .34, z = y0 * .34 + z0 * .94; o[0] = at.x + x * c - y * sn; o[1] = at.y + x * sn + y * c - droop * Math.pow(clamp((Math.abs(x) - tip - wide) / (half - tip - wide)), 1.7); o[2] = at.z + z }
+    const bight = (u, side, o) => {
+      const l = u * all, leg = Math.min(l, all - l); let x, y; const sg = l < all / 2 ? 1 : -1
+      if (leg < legs) { x = -half + leg; y = sg * mix(pair, wide, ease(-tip - wide * .6, tip * .7, x)) } else { const a = (l - legs) / bend * Math.PI; x = tip + Math.sin(a) * wide * .8; y = Math.cos(a) * wide }
+      const over = side ? -sg : sg, z = 1.15 * r * (2 * ease(-tip, tip, x) - 1) * ease(half, half * .7, -x) + over * 1.0 * r * Math.exp(-Math.pow(x / (1.3 * r), 2)); put(o, side, x, y, z) }
+    this.ropeA.set(0, (u, o) => bight(u, 0, o), () => r, 0, 1); this.ropeB.set(0, (u, o) => bight(u, 1, o), () => r, 0, 1); this.ropeA.done(); this.ropeB.done()
+    const w = ease(.55, 1, q), at0 = tip + wide + 1.6 * r, th = .30 * r
+    for (let j = 0; j < 2; j++) this.wrap.set(j, (u, o) => { const a = u * w * 7 * 6.2832; put(o, j, -at0 - u * w * 7 * th * 1.9, Math.cos(a) * (pair + r + th * .5), Math.sin(a) * (r + th * .6)) }, () => th * Math.min(1, w * 6), .35 + j * .3, .45 + j * .3)
     this.wrap.done(); this.wrap.mesh.visible = w > .02
   }
   // ---- The way home -----------------------------------------------------------
@@ -411,7 +430,7 @@ export class Places {
     const a = KEYS[i], b = KEYS[i + 1], k = ease(a[0], b[0], p), v = a.map((x, j) => mix(x, b[j], k)), eye = V(v[1], v[2], v[3]), aim = V(v[4], v[5], v[6]), d = eye.clone().sub(aim)
     return { fov: (tall ? v[7] * 1.28 : v[7]) + 5 * clamp(this.s.ride.speed - 1), aim: tall ? [aim.x * .3, aim.y * .5 + .5, aim.z * .5] : [aim.x, aim.y - .22, aim.z], from: d.toArray(), far: d.length() * (tall ? 1.4 : 1.18), rate: 3 }
   }
-  batchAt() { return this.mode === 'duet' ? (this.tall ? [.95, 2.05, 0] : [this.f?.c ?? 1.9, 2.42, 0]) : [K.HOOK_X + .02, K.HOOK_Y + .52, 0] }
+  batchAt() { return this.mode === 'duet' ? (this.tall ? [.95, 2.05, 0] : [this.f?.c ?? 1.9, this.s.book.phase === K.HAULING ? 2.92 : 2.42, 0]) : [K.HOOK_X + .02, K.HOOK_Y + .52, 0] }
   signal(kind, v) {
     if (kind === K.SIG_HEAVE) { this.kick = 1; this.spin = 7; if (this.mode === 'duet') this.got.bea?.react('joy') }
     if (kind === K.SIG_TUG) { this.kick = 1.6; this.spin = -9; this.view.shake = 1; this.view.odile.react('shock') }
@@ -425,7 +444,7 @@ export class Places {
     this.time += dt; this.kick = Math.max(0, this.kick - dt * 1.6); this.pulse = Math.max(0, (this.pulse ?? 0) - dt * 1.5)
     this.black = Math.max(0, this.black - dt * (this.mode === 'middle' ? 1.2 : 2.4)); this.stage.look.fade = this.black
     const s = this.s, { view } = this; this.tide = near(this.tide ?? 0, s.book.phase === 0 && view.engine.wasm.game_tide(view.engine.game) ? 1 : 0, 2, dt)
-    this.own.set(s.slice.count > 1 ? view.cells() : flavoursOf(s.book.history[47] || 0)); for (const m of [this.ropes, this.dads]) { const u = m.userData.uniforms; u.uFolds.value = 4; u.uHeat.value = .5; u.uGloss.value = .7; u.uLamp.value.set(2.4, 3.2, 1.6); u.uLampColor.value.setRGB(4.4, 3.8, 3.2) }
+    this.own.set(view.blend()); for (const m of [this.ropes, this.dads, this.bindA, this.bindB]) { const u = m.userData.uniforms; u.uFolds.value = 4; u.uHeat.value = .5; u.uGloss.value = .7; u.uLamp.value.set(2.4, 3.2, 1.6); u.uLampColor.value.setRGB(4.4, 3.8, 3.2) }
     this.sea = 0
     if (this.mode !== 'ride' && this.mode !== 'middle' && this.way) this.way.root.visible = false
     if (this.mode === 'inside' || this.mode === 'duet') view.room.earth.visible = this.mode === 'inside'

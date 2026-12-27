@@ -70,9 +70,9 @@ export function taffyMaterial(noise, slice) {
         candy=mix(candy,vec3(dot(candy,vec3(.33)))*1.1+.05,cool*.35);
         candy*=.86+.24*grain;
         // The gaps between strands are deep and saturated, never black.
-        candy=mix(candy,slice*slice*.32,seen*(1.-smoothstep(.12,.72,swell))*.92);
+        float pale=smoothstep(.30,.62,min(slice.r,slice.g)); candy=mix(candy,mix(slice*slice*.32,slice*slice*slice*vec3(.95,.62,.42),pale),seen*(1.-smoothstep(.12,.72,swell))*.92);
         candy*=1.+seen*(shade-.5)*mix(.16,.34,air); candy=mix(candy,vec3(1.,.93,.88)*dot(candy,vec3(.5)),seen*air*.30*step(.5,fract(sid*.5)));
-        candy=mix(vec3(dot(candy,vec3(.3,.5,.2))),candy,1.30)*1.22;
+        candy=mix(vec3(dot(candy,vec3(.3,.5,.2))),candy,1.30)*mix(1.22,1.42,pale); candy=mix(candy,max(candy,vec3(.030,.010,.016)),1.);
         diffuseColor.rgb=clamp(candy,0.,1.);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor=mix(mix(.5,.30,uGloss),.17,hot); roughnessFactor=mix(roughnessFactor,.62,cool);`)

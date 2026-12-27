@@ -119,8 +119,16 @@ export class View {
     this.sparkMesh.material.uniforms.h.value = this.stage.height
   }
   cells() {
-    const n = this.s.slice.count, list = []
-    for (let i = 0; i < n; i++) list.push(COLOURS[this.s.slice.cells[i]] ?? COLOURS[0])
+    // Never more than a dozen bands: finer ones would blur into one dull grey.
+    // The strands drawn over them do the counting.
+    const n = this.s.slice.count, m = Math.min(n, 12), list = []
+    for (let i = 0; i < m; i++) list.push(COLOURS[this.s.slice.cells[m === n ? i : Math.floor((i + (i * .618 + .3) % 1) * n / m)]] ?? COLOURS[0])
+    return list
+  }
+  // Every colour in the recipe, for the rope and for work done out on it.
+  blend() {
+    const r = this.s.book.recipe, list = r.base ? [COLOURS[r.base], COLOURS[8]] : [COLOURS[0], COLOURS[8], COLOURS[9]]
+    for (let i = 0; i < this.s.tune.slots; i++) if (r.stripes[i] < 8) list.push(COLOURS[r.stripes[i]])
     return list
   }
   // The simulation says what just happened.
@@ -149,7 +157,7 @@ export class View {
     this.mode = this.places.pick(); if (this.fresh) { this.fresh = false; this.places.tailor() }
     const s = this.s, h = s.hands, k = s.skein, t = this.time
     this.gleam = Math.max(0, this.gleam - dt * 3.2)
-    this.slice.set(this.cells())
+    this.slice.set(s.view === K.OUTSIDE ? this.blend() : this.cells())
     const u = this.skeinLook(this.taffy, k, true, dt); this.skeinLook(this.flying, s.flying, false, dt)
     const lit = this.places?.lamp ?? V(-.5, 2.6, 1.2)
     for (const m of [this.taffy, this.flying]) { m.userData.uniforms.uLamp.value.copy(lit); m.userData.uniforms.uLampColor.value.setRGB(3.6, 2.7, 1.9) }

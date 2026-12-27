@@ -279,7 +279,7 @@ export class UI {
     else if (S.view !== K.OUTSIDE && job && j?.name) list.push(['out', '', 'hatch', j.name, j.act + ' for ' + length(this.w.game_job_pay ? this.w.game_job_pay(this.g) : 0, true)])
     if (b.phase === K.TOGETHER && b.grade === 6) { if (S.view === K.INSIDE) list.push(['duet', 'hot', 'ends', 'Pull together', 'At the splice']); else if (S.view === K.DUET) list.push(['in', '', 'hatch', 'Back to the shop', '']) }
     if (b.phase === K.HAULING && b.haul >= K.HAUL_GOAL && S.turn_time > 7) list.push(['ride', 'hot', 'brass', 'Take hold', '']) 
-    if (b.phase === K.HOME && !(S.ride.time > 0 && S.ride.place < 1)) list.push(['ride', '', 'rope', S.ride.back || !S.ride.time ? 'Ride down to the pier' : 'Ride back up', 'As often as you like'])
+    if (b.phase === K.HOME && !(S.ride.time > 0 && S.ride.place < 1)) list.push(['ride', '', 'rope', S.book.rides % 2 ? 'Ride back up to the Moon' : 'Ride down to the pier', 'As often as you like'])
     if (b.phase === K.TURNING && S.job.progress >= S.job.need) list.push(['skip', '', 'ends', 'Skip ahead', ''])
     if (S.trial !== K.NO_TRIAL) list.push(['drop', '', 'orders', 'Put the order down', ''])
     if (this.w.game_tide(this.g) && S.view === K.INSIDE && S.skein.folds > 0 && S.hands.mode === 1) list.push(['snap', 'hot', 'rope', 'The rope is tugging', 'Snap this on now for double'])
@@ -302,7 +302,7 @@ export class UI {
   }
   batch() {
     const S = this.s, k = S.skein, h = S.hands, box = $('#batch'), out = S.view === K.OUTSIDE, haul = S.book.phase === K.HAULING, riding = this.app.riding()
-    const show = h.mode > 0 && !riding && !(S.book.phase === K.TURNING && S.job.progress >= S.job.need) && (k.folds > 0 || out); box.style.opacity = show ? 1 : 0; if (!show) return
+    const show = h.mode > 0 && !riding && !(haul && S.book.haul >= K.HAUL_GOAL) && !(S.book.phase === K.TURNING && S.job.progress >= S.job.need) && (k.folds > 0 || out); box.style.opacity = show ? 1 : 0; if (!show) return
     if (out || haul) {
       const at = haul ? S.book.haul : S.job.progress, need = haul ? K.HAUL_GOAL : S.job.need; box.children[0].textContent = haul ? 'Haul' : ''; box.children[1].textContent = haul ? '' : JOBS[S.job.kind]?.name || (S.job.kind ? 'Pull' : '')
       this.pips(Math.ceil(need), Math.floor(at), 0); return
@@ -322,7 +322,7 @@ export class UI {
   }
   // Words that rise from the work. Each finds a clear line, so none cover each other.
   float(text, kind = '', x = this.s.hands.x, y = this.s.hands.y + .25) {
-    const box = $('#floats'), p = this.app.view.project(x, y, .1); if (box.children.length > 5) box.firstChild.remove()
+    const box = $('#floats'), p = this.app.view.project(x, y, .1); for (const o of [...box.children]) if (o.textContent === text) o.remove(); if (box.children.length > 5) box.firstChild.remove()
     const e = el('span', { className: kind, textContent: text }); box.append(e)
     const w = e.offsetWidth, h = e.offsetHeight * .92, left = num(p[0] - w / 2, 8, innerWidth - this.app.view.free.right - w - 8), taken = [...box.children].slice(0, -1).map(o => o.spot), b = $('#batch'), m = +b.style.opacity ? b.getBoundingClientRect() : null
     if (m) taken.push([m.left, m.top - 4, m.width, m.height + 4])
