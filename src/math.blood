@@ -1,0 +1,41 @@
+namespace sim
+
+// Small scalar helpers shared by the whole simulation.
+pub const PI: f64 = 3.141592653589793
+
+pub fn lower(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+pub fn upper(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+pub fn limit(x: f64, lo: f64, hi: f64) -> f64 { if x < lo { lo } else if x > hi { hi } else { x } }
+pub fn unit(x: f64) -> f64 { limit(x, 0.0, 1.0) }
+pub fn mix(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t }
+
+/// 0 below `a`, 1 above `b`, with an eased join in between.
+pub fn ease(a: f64, b: f64, x: f64) -> f64 {
+    let t = unit((x - a) / (b - a))
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Move `a` toward `b`, frame-rate independently. `rate` is per second.
+pub fn toward(a: f64, b: f64, rate: f64, dt: f64) -> f64 {
+    b + (a - b) * (-(rate * dt)).exp()
+}
+
+/// The largest sum of either sign that keeps `x` within `step` of `a`.
+pub fn approach(a: f64, x: f64, step: f64) -> f64 { a + limit(x - a, -step, step) }
+
+pub fn lesser(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+pub fn greater(a: u64, b: u64) -> u64 { if a > b { a } else { b } }
+
+/// 2 to the power n, for whole n.
+pub fn doublings(n: u64) -> f64 {
+    let out = 1.0
+    for _i in 0..lesser(n, 200) { out *= 2.0 }
+    out
+}
+
+test "easing stays within its ends" {
+    assert ease(1.0, 2.0, 0.0) == 0.0
+    assert ease(1.0, 2.0, 1.5) == 0.5
+    assert ease(1.0, 2.0, 9.0) == 1.0
+    assert doublings(10) == 1024.0
+}

@@ -1,0 +1,26 @@
+{
+  "name": "sweet-tether",
+  "version": "1.0.0",
+  "description": "384,400 kilometres of taffy. An incremental game made with Blood and WebAssembly.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "bash tools/build.sh",
+    "check": "bash tools/build.sh check && node --test tests/*.test.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "homepage": "https://nearbycoder.github.io/sweet-tether/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nearbycoder/sweet-tether.git"
+  },
+  "devDependencies": {
+    "@fontsource-variable/sansita-swashed": "^6.0.1",
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  }
+}

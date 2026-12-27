@@ -1,0 +1,71 @@
+namespace sim
+
+// Brass hooks, the wheel that drives them, and what they do while you are away.
+//
+// A hook never makes anything of its own. It repeats your pace: the best metres
+// a second of your recent batches. Pull well and everything in the room pulls well.
+
+/// How far the hooks' work is multiplied by the wheel.
+pub fn Game.drive(g: Game) -> f64 { if g.has(FLYWHEEL) { 1.0 + g.spin } else { 1.0 } }
+
+/// Metres a second from all the hooks together.
+pub fn Game.hook_rate(g: Game) -> f64 { g.book.pace * g.tune.arm_rate * g.drive() }
+
+/// Hooks earn metres. They only join the splice once they know the tune.
+priv fn Game.trickle(mut g: Game, metres: f64) {
+    g.hang(metres)
+    if g.book.phase == TOGETHER && g.has(OLD_SONG) { g.lay_in(metres * 0.25) }
+}
+
+pub fn Game.machines(mut g: Game, dt: f64) {
+    g.spin = upper(g.spin - g.tune.spin_loss * dt * (0.4 + g.spin), g.tune.spin_floor * (if g.has(FLYWHEEL) { 1.0 } else { 0.0 }))
+    if g.tune.arms == 0 { return }
+    let time = dt
+    if g.arm_owed > 0.0 {
+        // Extra work is handed out quickly, not all in one tick.
+        let extra = lower(g.arm_owed, upper(dt * 4.0, g.arm_owed * dt * 3.0))
+        g.arm_owed -= extra
+        time += extra
+    }
+    g.arm_beat += time * (0.55 + 0.45 * g.spin)
+    g.trickle(g.hook_rate() * time)
+}
+
+/// The hooks kept going while the page was closed. Returns the metres made.
+@export("game_away")
+pub fn game_away(mut g: Game, seconds: f64) -> f64 {
+    if !(seconds > 60.0) || g.tune.arms == 0 { return 0.0 }
+    let hours = if g.has(NIGHT_SHIFT) { 8.0 } else { 1.0 }
+    let made = g.book.pace * g.tune.arm_rate * lower(seconds, hours * 3600.0) * 0.5
+    if g.book.phase == ALONE { made = lower(made, upper(0.0, HALFWAY * 0.98 - g.book.rope)) }
+    g.hang(made)
+    g.away = made
+    made
+}
+
+test "hooks repeat your pace and nothing else" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.own[ALBERT] = 1
+    g.retune()
+    g.machines(1.0)
+    assert g.book.slack == 0.0
+    g.book.pace = 10.0
+    g.machines(1.0)
+    assert g.book.slack > 0.5 && g.book.slack < 2.0
+}
+
+test "time away is capped" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.own[ALBERT] = 1
+    g.book.pace = 1.0
+    g.retune()
+    let hour = game_away(mut g, 3600.0)
+    let week = game_away(mut g, 604800.0)
+    assert hour > 0.0 && hour == week
+    assert game_away(mut g, 5.0) == 0.0
+    assert game_away(mut g, 0.0 / 0.0) == 0.0
+    g.book.own[NIGHT_SHIFT] = 1
+    assert game_away(mut g, 604800.0) > week * 7.9
+}

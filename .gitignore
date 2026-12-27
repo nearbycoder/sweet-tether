@@ -1,0 +1,6 @@
+.work/
+node_modules/
+BRIEF.md
+.DS_Store
+*.wasm.tmp
+__pycache__/

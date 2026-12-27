@@ -1,0 +1,347 @@
+namespace sim
+
+// All of the game's state is one flat record that JavaScript may read but never
+// write. Fields are 64-bit and in C order; tools/bindings.mjs turns this file
+// into the reader in docs/play/js/layout.js.
+//
+// `Book` is what survives a visit: it is the save file. Everything else in
+// `Game` can be rebuilt from it.
+
+pub const DT: f64 = 0.008333333333333333
+pub const SIGNALS: u64 = 48
+pub const MOON_TO_EARTH: f64 = 384400000.0
+pub const HALFWAY: f64 = 192200000.0
+pub const BOOK_VERSION: u64 = 1
+
+// What just happened, for sound, particles and animation.
+pub const SIG_GRAB: u64 = 1
+pub const SIG_FULL: u64 = 2
+pub const SIG_SWING: u64 = 3
+pub const SIG_FOLD: u64 = 4
+pub const SIG_PERFECT: u64 = 5
+pub const SIG_CRACK: u64 = 6
+pub const SIG_SNAP: u64 = 7
+pub const SIG_ARRIVE: u64 = 8
+pub const SIG_RIPE: u64 = 9
+pub const SIG_MISS: u64 = 10
+pub const SIG_BUY: u64 = 11
+pub const SIG_BOIL: u64 = 12
+pub const SIG_SCENE: u64 = 13
+pub const SIG_REACT: u64 = 14
+pub const SIG_GOLD: u64 = 15
+pub const SIG_WHISTLE: u64 = 16
+pub const SIG_JOB: u64 = 17
+pub const SIG_HEAVE: u64 = 18
+pub const SIG_JOB_DONE: u64 = 19
+pub const SIG_COMET: u64 = 20
+pub const SIG_DUET: u64 = 21
+pub const SIG_TUG: u64 = 22
+pub const SIG_PHASE: u64 = 23
+pub const SIG_STRIPE: u64 = 24
+pub const SIG_TRIAL: u64 = 25
+pub const SIG_MIRROR: u64 = 26
+pub const SIG_BREATH: u64 = 27
+
+// Phases of the story.
+pub const ALONE: u64 = 0
+pub const TURNING: u64 = 1
+pub const TOGETHER: u64 = 2
+pub const HAULING: u64 = 3
+pub const RIDING: u64 = 4
+pub const HOME: u64 = 5
+
+// Where the player is standing.
+pub const INSIDE: u64 = 0
+pub const OUTSIDE: u64 = 1
+pub const DUET: u64 = 2
+
+@repr(C) @derive(Copy)
+pub struct Signal {
+    kind: u64 = 0
+    value: f64 = 0.0
+    x: f64 = 0.0
+    y: f64 = 0.0
+}
+
+/// A recipe: what the taffy is, and which stripes go in at which fold.
+@repr(C) @derive(Copy)
+pub struct Recipe {
+    base: u64 = 0
+    stripes: [u64; 4] = [99; 4]
+    folds: [u64; 4] = [1, 2, 3, 4]
+}
+
+@repr(C) @derive(Copy)
+pub struct Book {
+    version: u64 = 1
+    phase: u64 = 0
+    grade: u64 = 0
+    rope: f64 = 0.0
+    slack: f64 = 0.0
+    earned: f64 = 0.0
+    played: f64 = 0.0
+    // 0 not owned, 1 fitted, 2 put away for its rival.
+    own: [u64; 101] = [0; 101]
+    ranks: [u64; 3] = [0; 3]
+    recipe: Recipe = Recipe {}
+    batches: u64 = 0
+    glints: u64 = 0
+    mirrors: u64 = 0
+    best: f64 = 0.0
+    pace: f64 = 0.0
+    seen: [u64; 40] = [0; 40]
+    reactions: [u64; 8] = [0; 8]
+    // Recipes already tasted, and what the rope is made of, end to end.
+    tasted: [u64; 32] = [0; 32]
+    tasted_count: u64 = 0
+    history: [u64; 48] = [0; 48]
+    postcards: u64 = 0
+    parcels: u64 = 0
+    mended: u64 = 0
+    comet: u64 = 0
+    comet_fed: u64 = 0
+    splice: f64 = 1.0
+    duets: u64 = 0
+    haul: f64 = 0.0
+    trials: [u64; 10] = [0; 10]
+    rides: u64 = 0
+    // Help: 0 none, 1 wider glint, 2 widest. Then calm heat, and throws that make themselves.
+    help: u64 = 0
+    calm: u64 = 0
+    auto: u64 = 0
+}
+
+// Hand modes.
+pub const WAITING: u64 = 0
+pub const PULLING: u64 = 1
+pub const SWINGING: u64 = 2
+
+@repr(C) @derive(Copy)
+pub struct Hands {
+    mode: u64 = 0
+    x: f64 = 0.0
+    y: f64 = 1.1
+    // Where the player is asking the free end to be.
+    aim_x: f64 = 0.0
+    aim_y: f64 = 1.1
+    held: u64 = 0
+    timer: f64 = 0.0
+    from_x: f64 = 0.0
+    from_y: f64 = 0.0
+    // 0 at rest, 1 at full stretch; `peak` is the best of this pull.
+    stretch: f64 = 0.0
+    peak: f64 = 0.0
+    // Seconds since full stretch. The glint reaches the hands at GLINT_RUN.
+    glint: f64 = 0.0
+    breaths: u64 = 0
+    cracked: u64 = 0
+    cracks: u64 = 0
+    // How evenly this batch was pulled, and how many throws met the glint.
+    evenness: f64 = 0.0
+    throws: u64 = 0
+    clean: u64 = 0
+    shine: f64 = 0.0
+    streak: u64 = 0
+    last_perfect: u64 = 0
+    loops: u64 = 1
+    met: u64 = 0
+    meetings: u64 = 0
+    over: u64 = 0
+    awning: u64 = 0
+    speed: f64 = 0.0
+    reach: f64 = 2.5
+}
+
+/// Everything the upgrades change, worked out in one place: see tune.blood.
+@repr(C) @derive(Copy)
+pub struct Tune {
+    cap: u64 = 3
+    loops: u64 = 1
+    start_folds: u64 = 0
+    reach: f64 = 2.5
+    pull: f64 = 1.0
+    swing: f64 = 0.4
+    window: f64 = 0.17
+    glint_every: f64 = 1.24
+    shine: f64 = 0.15
+    streak_gain: f64 = 0.0
+    streak_cap: u64 = 10
+    volume: f64 = 1.0
+    length: f64 = 1.0
+    lamp: f64 = 1.0
+    start_heat: f64 = 0.8
+    cooling: f64 = 1.0
+    cold: f64 = 0.3
+    crack: f64 = 0.26
+    slots: u64 = 0
+    arms: u64 = 0
+    arm_rate: f64 = 0.0
+    spin_gain: f64 = 0.0
+    spin_loss: f64 = 0.06
+    spin_cap: f64 = 1.0
+    spin_floor: f64 = 0.0
+}
+
+/// Something that needs doing outside.
+@repr(C) @derive(Copy)
+pub struct Job {
+    // 0 none, 1 canister, 2 frayed strand, 3 junk.
+    kind: u64 = 0
+    progress: u64 = 0
+    need: u64 = 0
+    wait: f64 = 75.0
+    done: f64 = 0.0
+    last: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Ride {
+    place: f64 = 0.0
+    speed: f64 = 0.0
+    lean: f64 = 0.0
+    twirl: f64 = 0.0
+    time: f64 = 0.0
+    back: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Game {
+    clock: f64 = 0.0
+    book: Book = Book {}
+    tune: Tune = Tune {}
+    view: u64 = 0
+    hands: Hands = Hands {}
+    slice: Slice = Slice {}
+    skein: Skein = Skein {}
+    // The last batch, on its way out of the door.
+    flying: Skein = Skein {}
+    fly_time: f64 = 9.0
+    // The batch left on the hook when Odile went outside.
+    kept: Skein = Skein {}
+    kept_hands: Hands = Hands {}
+    kept_live: u64 = 0
+    starter: u64 = 0
+    gold: u64 = 0
+    // How fast the hands have been working, for the hooks to copy.
+    work_time: f64 = 0.0
+    idle: f64 = 0.0
+    spin: f64 = 0.0
+    arm_beat: f64 = 0.0
+    arm_owed: f64 = 0.0
+    boost: f64 = 0.0
+    last_batch: f64 = 0.0
+    last_key: u64 = 0
+    lasting: u64 = 0
+    meet_row: u64 = 0
+    scene_wait: f64 = 1.2
+    scene_last: u64 = 99
+    job: Job = Job {}
+    comet_wants: u64 = 99
+    last_job: f64 = 0.0
+    tug_wait: f64 = 0.0
+    lean_to: f64 = 0.0
+    hurry: f64 = 0.0
+    turn_time: f64 = 0.0
+    ride: Ride = Ride {}
+    trial: u64 = 99
+    trial_done: u64 = 0
+    trial_waits: u64 = 0
+    away: f64 = 0.0
+    signal_count: u64 = 0
+    signals: [Signal; 48] = [Signal {}; 48]
+}
+
+pub fn Game.tell(mut g: Game, kind: u64, value: f64, x: f64, y: f64) {
+    let at = g.signal_count % SIGNALS
+    g.signals[at] = Signal { kind, value, x, y }
+    g.signal_count += 1
+}
+
+pub fn Game.has(g: Game, item: u64) -> bool { g.book.own[item] == 1 }
+
+/// How many strands are laid together to make the rope at this distance. The
+/// further it reaches, the more it has to carry.
+pub fn ply(rope: f64) -> f64 {
+    if rope < 1000.0 { 1.0 }
+    else if rope < 30000.0 { 2.0 }
+    else if rope < 200000.0 { 3.0 }
+    else if rope < 1500000.0 { 8.0 }
+    else if rope < 12000000.0 { 40.0 }
+    else if rope < 60000000.0 { 160.0 }
+    else if rope < 110000000.0 { 6000.0 }
+    else { 40000.0 }
+}
+
+@export("game_ply")
+pub fn game_ply(g: Game) -> f64 { ply(g.book.rope) }
+
+/// Every metre of taffy can be spent once, and hangs in the rope for good.
+pub fn Game.hang(mut g: Game, metres: f64) {
+    if !(metres > 0.0) { return }
+    g.book.slack = lower(g.book.slack + metres, 1.0e18)
+    g.book.earned = lower(g.book.earned + metres, 1.0e21)
+    if g.book.phase == ALONE {
+        g.book.rope = lower(g.book.rope + metres / ply(g.book.rope), HALFWAY)
+        g.remember()
+    }
+}
+
+/// Note what this stretch of rope is made of. The marks are spaced by powers of
+/// ten, because that is how the rope was made.
+priv fn Game.remember(mut g: Game) {
+    let at = history_at(g.book.rope)
+    if at < 48 { g.book.history[at] = recipe_key(g.book.recipe) + 1 }
+}
+
+pub fn history_at(metres: f64) -> u64 {
+    if metres < 1.0 { return 0 }
+    lesser((metres.log10() / 8.29 * 48.0).to_u64(), 47)
+}
+
+/// A recipe as one number: base, then each stripe and its fold.
+pub fn recipe_key(r: Recipe) -> u64 {
+    let key = r.base
+    for i in 0..STRIPES {
+        let f = if r.stripes[i] < FLAVOURS { r.stripes[i] + 1 } else { 0 }
+        let at = if f == 0 { 0 } else { lesser(r.folds[i], 31) }
+        key = key * 320 + f * 32 + at
+    }
+    key
+}
+
+/// Is the rope in the Moon's shadow? The cycle is a minute and a half long.
+pub fn Game.shadow(g: Game) -> bool {
+    if g.book.grade < 4 || g.book.phase != ALONE { return false }
+    let t = g.clock - (g.clock / 90.0).floor() * 90.0
+    t > 55.0
+}
+
+@export("game_size")
+pub fn game_size() -> u32 { std.mem.size_of<Game>().to_u32() }
+
+@export("game_new")
+pub fn game_new(mut g: Game) {
+    g = Game {}
+    g.hands.timer = 0.25
+    g.retune()
+}
+
+@export("game_skin")
+pub fn game_skin(g: Game, which: u32, mut out: [f32]) -> u32 {
+    if which == 0 { g.skein.skin(mut out).to_u32() } else { g.flying.skin(mut out).to_u32() }
+}
+
+test "a recipe key is different for different recipes" {
+    let a = Recipe { base: MINT, stripes: [CHILLI, 99, 99, 99] }
+    let b = Recipe { base: MINT, stripes: [CHILLI, 99, 99, 99], folds: [2, 2, 3, 4] }
+    let c = Recipe { base: MINT, stripes: [LEMON, 99, 99, 99] }
+    assert recipe_key(a) != recipe_key(b)
+    assert recipe_key(a) != recipe_key(c)
+    assert recipe_key(a) == recipe_key(Recipe { base: MINT, stripes: [CHILLI, 99, 99, 99], folds: [1, 9, 9, 9] })
+}
+
+test "history marks run from the first metre to halfway" {
+    assert history_at(0.0) == 0
+    assert history_at(HALFWAY) == 47
+    assert history_at(1000.0) > 15
+}

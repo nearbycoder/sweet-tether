@@ -1,0 +1,152 @@
+namespace sim
+
+// Flavours, and the picture in the slice.
+//
+// The slice is a row of coloured cells from one side of the skein to the other.
+// Folding lays the row beside its own mirror image, exactly as it does in a real
+// confectioner's hands, so a stripe added early is halved again and again into
+// fine threads, and one added late stays bold.
+
+pub const ROSE: u64 = 0
+pub const VANILLA: u64 = 1
+pub const MINT: u64 = 2
+pub const CHILLI: u64 = 3
+pub const LIQUORICE: u64 = 4
+pub const LEMON: u64 = 5
+pub const HONEY: u64 = 6
+pub const VIOLET: u64 = 7
+pub const FLAVOURS: u64 = 8
+// Colours that are not flavours: Dad's cream and mint, and the golden thread.
+pub const DAD_CREAM: u64 = 8
+pub const DAD_MINT: u64 = 9
+pub const GOLD: u64 = 10
+pub const EMPTY: u64 = 99
+pub const CELLS: u64 = 64
+pub const STRIPES: u64 = 4
+
+// Reactions between neighbours.
+pub const FIRE_AND_ICE: u64 = 0
+pub const HUMBUG: u64 = 1
+pub const ALLSORT: u64 = 2
+pub const LOZENGE: u64 = 3
+pub const POSY: u64 = 4
+pub const TREACLE_FIRE: u64 = 5
+pub const SHERBET: u64 = 6
+pub const TURKISH: u64 = 7
+pub const REACTIONS: u64 = 8
+
+@repr(C) @derive(Copy)
+pub struct Slice {
+    count: u64 = 0
+    cells: [u64; 64] = [0; 64]
+    // For each flavour: 0 absent, otherwise 1 + folds since it went in.
+    age: [u64; 8] = [0; 8]
+}
+
+pub fn Slice.begin(mut s: Slice, base: u64) {
+    s = Slice {}
+    if base == ROSE {
+        let dad: [u64; 6] = [0, 0, 8, 0, 9, 0]
+        for i in 0..6 { s.cells[i] = dad[i] }
+        s.count = 6
+    } else {
+        for i in 0..4 { s.cells[i] = if i == 2 { DAD_CREAM } else { base } }
+        s.count = 4
+    }
+    s.age[base % FLAVOURS] = 1
+}
+
+/// Lay the slice beside its mirror image.
+pub fn Slice.fold(mut s: Slice) {
+    let n = s.count
+    if n * 2 <= CELLS {
+        for i in 0..n { s.cells[n * 2 - 1 - i] = s.cells[i] }
+        s.count = n * 2
+    } else {
+        // Finer than the eye can see: keep every other thread.
+        let old: [u64; 64] = s.cells
+        for i in 0..n {
+            let at = i * 2
+            s.cells[i] = if at < n { old[at] } else { old[n * 2 - 1 - at] }
+        }
+    }
+    for f in 0..FLAVOURS { if s.age[f] > 0 { s.age[f] += 1 } }
+}
+
+/// Press a new band of colour onto the open side.
+pub fn Slice.add(mut s: Slice, colour: u64) {
+    let band = greater(1, s.count / 4)
+    if s.count + band > CELLS {
+        // Make room by thinning what is there.
+        let kept = s.count / 2
+        for i in 0..kept { s.cells[i] = s.cells[i * 2] }
+        s.count = kept
+    }
+    let wide = greater(1, s.count / 3)
+    for _i in 0..wide {
+        s.cells[s.count] = colour
+        s.count += 1
+    }
+    if colour < FLAVOURS { s.age[colour] = 1 }
+}
+
+/// Bold stripes taste of themselves. 0 when absent, up to 1.25 when fresh.
+pub fn Slice.taste(s: Slice, flavour: u64) -> f64 {
+    let age = s.age[flavour]
+    if age == 0 { return 0.0 }
+    limit(1.32 - 0.07 * age.to_f64(), 0.55, 1.25)
+}
+
+/// The two flavours of each reaction.
+pub fn pair(reaction: u64) -> (u64, u64) {
+    match reaction {
+        0 => (MINT, CHILLI),
+        1 => (MINT, VANILLA),
+        2 => (VANILLA, LIQUORICE),
+        3 => (LEMON, HONEY),
+        4 => (ROSE, VIOLET),
+        5 => (CHILLI, LIQUORICE),
+        6 => (LEMON, VIOLET),
+        _ => (HONEY, ROSE),
+    }
+}
+
+/// How strongly two flavours react: 0 when either is missing, more as the
+/// threads grow finer. 0.2 when fresh and 0.6 at eight folds.
+pub fn Slice.reaction(s: Slice, reaction: u64) -> f64 {
+    let two = pair(reaction)
+    let a = s.age[two.0]
+    let b = s.age[two.1]
+    if a == 0 || b == 0 { return 0.0 }
+    0.15 + 0.05 * lesser(lesser(a, b), 9).to_f64()
+}
+
+pub fn Slice.kinds(s: Slice) -> u64 {
+    let n: u64 = 0
+    for f in 0..FLAVOURS { if s.age[f] > 0 { n += 1 } }
+    n
+}
+
+test "folding mirrors the slice" {
+    let s = Slice {}
+    s.begin(ROSE)
+    s.fold()
+    assert s.count == 12
+    assert s.cells[4] == s.cells[7]
+    assert s.cells[2] == DAD_CREAM && s.cells[9] == DAD_CREAM
+}
+
+test "early stripes react and late stripes taste" {
+    let early = Slice {}
+    early.begin(MINT)
+    early.add(CHILLI)
+    for _i in 0..7 { early.fold() }
+    let late = Slice {}
+    late.begin(MINT)
+    for _i in 0..7 { late.fold() }
+    late.add(CHILLI)
+    assert early.reaction(FIRE_AND_ICE) > late.reaction(FIRE_AND_ICE)
+    assert late.taste(CHILLI) > early.taste(CHILLI)
+    assert early.reaction(LOZENGE) == 0.0
+    assert late.count <= CELLS
+}

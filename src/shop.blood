@@ -1,0 +1,286 @@
+namespace sim
+
+// Buying, swapping, boiling, and mixing recipes.
+
+pub const RANKS: u64 = 3
+// What an item on a shelf is to the player right now.
+pub const HIDDEN: u64 = 0
+pub const TEASED: u64 = 1
+pub const OFFERED: u64 = 2
+pub const FITTED: u64 = 3
+pub const AWAY: u64 = 4
+
+// The rope that must hang before each hotter grade of sugar.
+const BOILS: [f64; 6] = [30000.0, 200000.0, 1500000.0, 12000000.0, 60000000.0, 192200000.0]
+// The first rank of each kind, at each grade of sugar.
+const RANK_COSTS: [f64; 21] = [
+    45.0, 920.0, 12000.0, 190000.0, 4300000.0, 390000000.0, 4680000000.0,
+    180.0, 4300.0, 70000.0, 1300000.0, 46000000.0, 9700000000.0, 116400000000.0,
+    8600.0, 8600.0, 120000.0, 3200000.0, 76000000.0, 23000000000.0, 276000000000.0,
+]
+pub const GRADES_OF_SUGAR: u64 = 7
+
+/// A shelf only ever shows the next three things on it.
+@export("game_offer")
+pub fn game_offer(g: Game, item: u32) -> u32 {
+    let i = item.to_u64()
+    if i >= ITEMS { return 0 }
+    if g.book.own[i] == 1 { return FITTED.to_u32() }
+    if g.book.own[i] == 2 { return AWAY.to_u32() }
+    let shelf = shelf_of(i)
+    if shelf == 4 && (g.book.phase == ALONE || g.book.phase == TURNING) { return 0 }
+    let open = g.book.grade >= grade_of(i)
+    if shelf == 5 { return if open { OFFERED.to_u32() } else { 0 } }
+    if shelf == 4 && !open { return 0 }
+    let before: u64 = 0
+    let j = i
+    while j > 0 && shelf_of(j - 1) == shelf {
+        j -= 1
+        if g.book.own[j] == 0 { before += 1 }
+    }
+    if before >= 3 { 0 } else if open { OFFERED.to_u32() } else if before == 0 { TEASED.to_u32() } else { 0 }
+}
+
+@export("game_cost")
+pub fn game_cost(item: u32) -> f64 { if item.to_u64() < ITEMS { cost_of(item.to_u64()) } else { 0.0 } }
+
+@export("game_grade")
+pub fn game_grade(item: u32) -> u32 { if item.to_u64() < ITEMS { grade_of(item.to_u64()).to_u32() } else { 0 } }
+
+@export("game_rival")
+pub fn game_rival(item: u32) -> u32 { rival(item.to_u64()).to_u32() }
+
+/// Fit one thing, and put away whatever cannot be used beside it.
+priv fn Game.fit(mut g: Game, i: u64) {
+    if i >= MASTER_AT {
+        let card = MASTER_AT + (i - MASTER_AT) / 3 * 3
+        for k in card..(card + 3) { g.book.own[k] = 2 }
+    }
+    let other = rival(i)
+    if other != EMPTY { g.book.own[other] = 2 }
+    g.book.own[i] = 1
+    g.retune()
+}
+
+/// Buy something, or fit something already bought. A rival comes with its pair.
+@export("game_buy")
+pub fn game_buy(mut g: Game, item: u32) -> u32 {
+    let i = item.to_u64()
+    let offer = game_offer(g, item).to_u64()
+    if offer == AWAY {
+        g.fit(i)
+        g.tell(SIG_BUY, i.to_f64(), 0.0, 0.0)
+        return 1
+    }
+    if offer != OFFERED || g.book.slack < cost_of(i) { return 0 }
+    g.book.slack -= cost_of(i)
+    g.fit(i)
+    g.tell(SIG_BUY, i.to_f64(), 1.0, 0.0)
+    // A new flavour goes straight into the first empty stripe, so it can be seen.
+    for f in 1..FLAVOURS {
+        if jar_of(f) == i {
+            for s in 0..g.tune.slots {
+                if g.book.recipe.stripes[s] >= FLAVOURS {
+                    g.book.recipe.stripes[s] = f
+                    break
+                }
+            }
+        }
+    }
+    g.retune()
+    if i == CANISTERS { g.job.wait = 2.0 }
+    1
+}
+
+/// Times the steady income would grow by. 1 means it changes how you play, not how much.
+@export("game_preview")
+pub fn game_preview(g: Game, item: u32) -> f64 {
+    let i = item.to_u64()
+    if i >= ITEMS { return 1.0 }
+    let trial: Game = g
+    trial.fit(i)
+    trial.forecast() / upper(0.000001, g.forecast())
+}
+
+/// 0 when this rank can go no further before the next boil.
+@export("game_rank_cost")
+pub fn game_rank_cost(g: Game, rank: u32) -> f64 {
+    let r = rank.to_u64()
+    if r >= RANKS || g.book.ranks[r] >= rank_most(r) { return 0.0 }
+    let base: f64 = RANK_COSTS[r * 7 + g.book.grade]
+    let steep: f64 = if r == 0 { 2.3 } else if r == 1 { 2.0 } else { 2.3 }
+    for _i in 0..g.book.ranks[r] { base *= steep }
+    base
+}
+
+@export("game_rank_buy")
+pub fn game_rank_buy(mut g: Game, rank: u32) -> u32 {
+    let r = rank.to_u64()
+    if r >= RANKS || !g.rank_open(r) { return 0 }
+    let cost = game_rank_cost(g, rank)
+    if g.book.slack < cost || cost <= 0.0 { return 0 }
+    g.book.slack -= cost
+    g.book.ranks[r] += 1
+    g.retune()
+    g.tell(SIG_BUY, ITEMS.to_f64() + r.to_f64(), 1.0, 0.0)
+    1
+}
+
+/// Slow Sugar can only be slowed so far before the next boil.
+pub fn rank_most(r: u64) -> u64 { if r == 0 { 2 } else { 8 } }
+
+pub fn Game.rank_open(g: Game, r: u64) -> bool {
+    if r == 2 { g.has(ALBERT) } else { g.book.rope > 30.0 }
+}
+
+@export("game_rank_preview")
+pub fn game_rank_preview(g: Game, rank: u32) -> f64 {
+    let r = rank.to_u64()
+    if r >= RANKS { return 1.0 }
+    let trial: Game = g
+    trial.book.ranks[r] += 1
+    trial.retune()
+    trial.forecast() / upper(0.000001, g.forecast())
+}
+
+/// Rope needed for the next boil, or 0 when there is none left.
+@export("game_boil_need")
+pub fn game_boil_need(g: Game) -> f64 { if g.book.grade >= 6 { 0.0 } else { BOILS[g.book.grade] } }
+
+@export("game_boil_ready")
+pub fn game_boil_ready(g: Game) -> u32 {
+    if g.book.grade >= 6 || g.trial != NO_TRIAL { return 0 }
+    if g.book.grade == 5 { return if g.book.phase == TOGETHER { 1 } else { 0 } }
+    if g.book.phase == ALONE && g.book.rope >= BOILS[g.book.grade] { 1 } else { 0 }
+}
+
+/// Melt down the slack and the ranks, and boil the sugar hotter.
+@export("game_boil")
+pub fn game_boil(mut g: Game) -> u32 {
+    if game_boil_ready(g) == 0 || g.view == OUTSIDE { return 0 }
+    g.book.grade += 1
+    g.book.slack = 0.0
+    g.book.ranks = [0; 3]
+    g.starter = 0
+    g.retune()
+    g.hands.streak = 0
+    // Keep any flavour already on the shelf in play.
+    for f in 1..FLAVOURS {
+        if g.flavour_open(f) && !g.book.recipe_has(f) {
+            for s in 0..g.tune.slots { if g.book.recipe.stripes[s] >= FLAVOURS { g.book.recipe.stripes[s] = f; break } }
+        }
+    }
+    g.begin_batch()
+    g.tell(SIG_BOIL, g.book.grade.to_f64(), HOOK_X, HOOK_Y)
+    1
+}
+
+/// Slot 0 is the taffy itself; 1 to 4 are stripes. Flavour 99 takes a stripe out.
+@export("game_recipe")
+pub fn game_recipe(mut g: Game, slot: u32, flavour: u32, fold: u32) -> u32 {
+    let s = slot.to_u64()
+    let f = flavour.to_u64()
+    if g.book.grade == 0 { return 0 }
+    if f != EMPTY && !g.flavour_open(f) { return 0 }
+    if s == 0 {
+        if f == EMPTY { return 0 }
+        g.book.recipe.base = f
+    } else {
+        if s > g.tune.slots { return 0 }
+        g.book.recipe.stripes[s - 1] = f
+        g.book.recipe.folds[s - 1] = greater(1, lesser(fold.to_u64(), 31))
+    }
+    g.retune()
+    1
+}
+
+@export("game_forecast")
+pub fn game_forecast(g: Game) -> f64 { g.forecast() }
+
+/// The slice this recipe would make, for the drawing beside it.
+@export("game_picture")
+pub fn game_picture(g: Game, mut out: [u32]) -> u32 {
+    let trial: Game = g
+    trial.rehearse()
+    let n = trial.slice.count
+    if out.len() < n + REACTIONS { return 0 }
+    for i in 0..n { out[i] = trial.slice.cells[i].to_u32() }
+    for r in 0..REACTIONS { out[n + r] = (trial.slice.reaction(r) * 100.0).to_u32() }
+    n.to_u32()
+}
+
+@export("game_help")
+pub fn game_help(mut g: Game, window: u32, calm: u32, auto: u32) {
+    g.book.help = lesser(window.to_u64(), 2)
+    g.book.calm = lesser(calm.to_u64(), 1)
+    g.book.auto = lesser(auto.to_u64(), 1)
+    g.retune()
+}
+
+/// 0 in full sun to 1 in full shadow, eased for the lights.
+@export("game_shade")
+pub fn game_shade(g: Game) -> f64 {
+    if g.book.grade < 4 || g.book.phase != ALONE { return 0.0 }
+    let t = g.clock - (g.clock / 90.0).floor() * 90.0
+    ease(52.0, 57.0, t) * (1.0 - ease(86.0, 90.0, t))
+}
+
+@export("game_batch")
+pub fn game_batch(g: Game) -> f64 { g.batch_length() }
+
+@export("game_hook_rate")
+pub fn game_hook_rate(g: Game) -> f64 { g.hook_rate() }
+
+/// 1 when a throw now would meet the glint, 2 when both glints are together.
+@export("game_glint")
+pub fn game_glint(g: Game) -> u32 { if g.on_meeting() { 2 } else if g.on_glint() { 1 } else { 0 } }
+
+test "every item can be bought, and rivals share a hook" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.grade = 6
+    g.book.phase = TOGETHER
+    for _round in 0..MASTER_AT {
+        for i in 0..ITEMS {
+            g.book.slack = 1.0e17
+            if game_offer(g, i.to_u32()) == OFFERED.to_u32() { assert game_buy(mut g, i.to_u32()) == 1 }
+        }
+    }
+    for i in 0..ITEMS {
+        assert g.book.own[i] != 0
+        if g.book.own[i] == 2 {
+            assert game_buy(mut g, i.to_u32()) == 1
+            assert g.book.own[i] == 1
+            if rival(i) != EMPTY { assert g.book.own[rival(i)] == 2 }
+        }
+    }
+    let fitted: u64 = 0
+    for i in MASTER_AT..ITEMS { if g.book.own[i] == 1 { fitted += 1 } }
+    assert fitted == 3
+}
+
+test "nothing is sold on credit, twice, or early" {
+    let g = Game {}
+    game_new(mut g)
+    assert game_buy(mut g, 0) == 0
+    g.book.slack = 1000.0
+    assert game_buy(mut g, 0) == 1
+    assert g.book.slack == 1000.0 - cost_of(0)
+    assert game_buy(mut g, 0) == 0
+    assert game_buy(mut g, ENDS_AT.to_u32()) == 0
+    assert game_buy(mut g, MASTER_AT.to_u32()) == 0
+    assert game_buy(mut g, 5000) == 0
+}
+
+test "boiling melts slack and ranks but keeps rope and fittings" {
+    let g = Game {}
+    game_new(mut g)
+    g.hang(20000.0)
+    assert game_boil(mut g) == 0
+    assert game_buy(mut g, ROLLED_SLEEVES.to_u32()) == 1
+    g.hang(50000.0)
+    assert game_rank_buy(mut g, 0) == 1
+    assert game_boil(mut g) == 1
+    assert g.book.rope >= 30000.0 && g.book.slack == 0.0
+    assert g.book.ranks[0] == 0 && g.book.grade == 1 && g.has(ROLLED_SLEEVES)
+}

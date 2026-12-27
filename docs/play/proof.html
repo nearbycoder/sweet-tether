@@ -1,0 +1,35 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>proof</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden;touch-action:none}canvas{width:100vw;height:100vh;display:block}#o{position:fixed;left:12px;top:12px;color:#fff;font:14px monospace;white-space:pre}</style><canvas id=c></canvas><div id=o></div>
+<script type=module>
+import * as T from './vendor/three.js'
+import {loadEngine,K} from './js/engine.js'
+import {Stage,noiseTexture} from './js/stage.js'
+import {taffyMaterial,Skein,SliceTexture,FLAVOURS} from './js/taffy.js'
+import {Room} from './js/room.js'
+import {Workshop} from './js/materials.js'
+import {Performer} from './js/odile.js'
+const e=await loadEngine(), s=e.state, st=new Stage(c, new URLSearchParams(location.search).get('q')||'high')
+const noise=noiseTexture(), slice=new SliceTexture(), shop=new Workshop(noise), gl=new T.GLTFLoader()
+const [rg,og]=await Promise.all(['room','odile'].map(n=>gl.loadAsync('./models/'+n+'.glb')))
+const room=new Room(st,shop,rg.scene,new T.TextureLoader()), odile=new Performer(og.scene,shop); st.scene.add(odile.group)
+const mat=taffyMaterial(noise,slice), a=new Skein(e,0,mat), mat2=taffyMaterial(noise,slice), b=new Skein(e,1,mat2)
+st.scene.add(a.mesh,b.mesh)
+const {coral,mint,cream}=FLAVOURS
+let layers=[coral,coral,cream,coral,mint,coral]
+let held=0,last,acc=0
+const cam=()=>{const p=st.aspect<1; st.camera.fov=p?46:32; st.camera.position.set(p?-.25:-.05,p?1.5:1.42,p?6.9:5.7); st.camera.lookAt(p?-.25:-.05,p?1.2:1.10,0); st.camera.updateProjectionMatrix()}
+st.onResize=cam; cam()
+const scale=()=>2*Math.tan(st.camera.fov*Math.PI/360)*st.camera.position.z/innerHeight
+addEventListener('pointerdown',v=>{last=v;held|=1}); addEventListener('pointerup',()=>held&=~1); addEventListener('pointermove',v=>{if(held&1){const k=scale()*(st.aspect<1?1.5:1);e.wasm.game_drag(e.game,(v.clientX-last.clientX)*k,-(v.clientY-last.clientY)*k);last=v}})
+addEventListener('keydown',v=>{if(v.code=='ArrowLeft'||v.code=='Space')held|=2}); addEventListener('keyup',()=>held&=~2)
+let base=layers,ls=0,dtt=0,lc=0
+window.tick=(n)=>{e.wasm.game_step(e.game,n,held); draw()}
+let f0=-1
+function draw(){dtt=s.clock-lc;lc=s.clock;const h=s.hands,k=s.skein; if(k.folds!==f0){f0=k.folds; if(!f0)layers=base; else {layers=[...layers,...[...layers].reverse()]; if(layers.length>64)layers=layers.filter((_,i)=>i%2==0)} slice.set(layers)}
+ for(const [m,q] of [[mat,k],[mat2,s.flying]]){const u=m.userData.uniforms;u.uFolds.value=q.folds;u.uHeat.value=q.heat;u.uLamp.value.set(-.5,2.6,1.2);u.uLampColor.value.set(3.6,2.7,1.9)}
+ const u=mat.userData.uniforms, g=h.glint%K.GLINT_EVERY; u.uGlint.value=g/K.GLINT_RUN*2.6; u.uGlintPower.value=h.glint>0&&k.heat>.3&&k.heat<.72?3*(1-Math.max(0,g-K.GLINT_RUN)*3):0
+ a.update(); b.update(); const D=new T.Vector3(k.x[31]-h.x,k.y[31]-h.y,0).normalize(); if(h.last_perfect&&h.streak!==ls)odile.react('joy'); ls=h.streak; odile.update(dtt,{x:h.x,y:h.y},h.mode==1?h.stretch:.1,{dir:D,lookY:0}); room.update(s.clock,dtt); st.render(s.clock); o.textContent=`rope ${s.rope.toFixed(1)} m  folds ${k.folds}  heat ${k.heat.toFixed(2)}  streak ${h.streak} stretch ${h.stretch.toFixed(2)}\n${fps}`}
+let t0=0,fps='',n=0,tf=0
+if(!location.search.includes('man'))requestAnimationFrame(function go(t){const d=Math.min(.1,(t-t0)/1000);t0=t;acc+=d;const n1=Math.floor(acc/K.DT);acc-=n1*K.DT;e.wasm.game_step(e.game,n1,held);const q=performance.now();draw();n++;if(t-tf>1000){fps=n+' fps '+(performance.now()-q).toFixed(1)+' ms cpu';n=0;tf=t}requestAnimationFrame(go)})
+window.api={e,s,st,set held(v){held=v}}; window.ready=1
+</script>

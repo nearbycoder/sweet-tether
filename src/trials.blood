@@ -1,0 +1,66 @@
+namespace sim
+
+// Commissions: ten awkward customers for after the end. Each has one odd rule,
+// and is judged when the batch is snapped off. No clocks, no penalties.
+
+pub const TRIALS: u64 = 10
+pub const NO_TRIAL: u64 = 99
+
+/// How many folds each customer's batch will take.
+pub fn trial_folds(trial: u64) -> u64 {
+    match trial {
+        0 => 2,
+        1 => 10,
+        2 => 6,
+        3 => 6,
+        4 => 8,
+        5 => 8,
+        6 => 6,
+        7 => 14,
+        8 => 5,
+        _ => 7,
+    }
+}
+
+priv fn Game.satisfied(g: Game) -> bool {
+    let h = g.hands
+    let s = g.slice
+    let full = g.skein.folds >= trial_folds(g.trial)
+    let glints = h.throws > 0 && h.clean == h.throws
+    match g.trial {
+        // Six metres of liquorice with no liquorice: three others mix to black.
+        0 => full && s.age[LIQUORICE] == 0 && s.kinds() >= 3,
+        1 => full && glints,
+        2 => full && h.clean == 0,
+        3 => full && h.cracks >= 3,
+        4 => full && h.cracks == 0 && s.age[MINT] == 0,
+        5 => full && s.kinds() >= 4,
+        6 => full && glints && g.trial_waits >= h.throws,
+        7 => full && h.cracks == 0,
+        8 => full && glints,
+        _ => full && glints && s.age[ROSE] == 8 && s.age[VANILLA] == 5 && s.age[MINT] == 3,
+    }
+}
+
+pub fn Game.judge(mut g: Game) {
+    let good = g.satisfied()
+    g.trial_done = if good { 1 } else { 2 }
+    if good { g.book.trials[g.trial] = 1 }
+    g.tell(SIG_TRIAL, if good { g.trial.to_f64() + 1.0 } else { 0.0 }, HOOK_X, HOOK_Y)
+    g.trial_waits = 0
+}
+
+/// Take on a commission, or put it down again with 99.
+@export("game_trial")
+pub fn game_trial(mut g: Game, trial: u32) -> u32 {
+    if g.book.phase != HOME { return 0 }
+    let t = trial.to_u64()
+    if t >= TRIALS && t != NO_TRIAL { return 0 }
+    g.trial = t
+    g.trial_done = 0
+    g.trial_waits = 0
+    if g.view == OUTSIDE { g.view = INSIDE; g.kept_live = 0 }
+    g.retune()
+    g.begin_batch()
+    1
+}

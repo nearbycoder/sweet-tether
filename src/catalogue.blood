@@ -1,0 +1,297 @@
+namespace sim
+
+// Everything on the shelves. The text before each constant is what the player
+// reads; tools/bindings.mjs collects it. `COSTS` and `GRADES` follow the same order.
+
+// Shelf hands | Hands | Timing, reach and shine
+/// Rolled Sleeves | Pulls come 35% quicker.
+pub const ROLLED_SLEEVES: u64 = 0
+/// Waxed Mittens | The glint is half as easy again to catch.
+pub const WAXED_MITTENS: u64 = 1
+/// Shoulder Work | You pull a third further, for a third more taffy.
+pub const SHOULDER_WORK: u64 = 2
+/// Shine | A throw on the glint is worth 30% of a batch, not 15%.
+pub const SHINE: u64 = 3
+/// Quick Regrip | The throw and the catch take a third less time.
+pub const QUICK_REGRIP: u64 = 4
+/// Follow Through | A throw on the glint springs the next pull halfway out.
+pub const FOLLOW_THROUGH: u64 = 5
+/// Big Armful | Batches are visibly fatter, and 30% longer.
+pub const BIG_ARMFUL: u64 = 6
+/// Streak Ribbon | Each glint in a row adds 6%, up to ten.
+pub const STREAK_RIBBON: u64 = 7
+/// Second Glint | The glint runs nearly twice as often.
+pub const SECOND_GLINT: u64 = 8
+/// Mirror Gloss | A batch thrown only on the glint turns to mirror, and doubles.
+pub const MIRROR_GLOSS: u64 = 9
+/// Feather Wrist | A missed glint halves your streak instead of ending it.
+pub const FEATHER_WRIST: u64 = 10
+/// Double Throw | Every third glint loops twice, for one more doubling.
+pub const DOUBLE_THROW: u64 = 11
+/// Slow Hands | Pulls take 30% longer. Batches are 80% longer.
+pub const SLOW_HANDS: u64 = 12
+/// Quick Hands | Pulls take 40% less time.
+pub const QUICK_HANDS: u64 = 13
+/// Steady Breath | Hold at full stretch: each glint that passes adds 15%, up to three.
+pub const STEADY_BREATH: u64 = 14
+/// Pearl Dust | From the eighth doubling, the skein sparkles and shine counts half as much again.
+pub const PEARL_DUST: u64 = 15
+/// Weightless Wrists | A throw on the glint brings the taffy back to its best heat.
+pub const WEIGHTLESS_WRISTS: u64 = 16
+/// Encore | A mirror batch leaves a starter: the next begins with two folds done.
+pub const ENCORE: u64 = 17
+/// Dad's Rhythm | Your streak makes the glint easier to catch, up to double.
+pub const DADS_RHYTHM: u64 = 18
+/// Golden Thread | Ten glints in a row spin a golden thread. That batch is worth three.
+pub const GOLDEN_THREAD: u64 = 19
+/// Tireless | You can go one fold further before the sugar sets.
+pub const TIRELESS: u64 = 20
+/// The Long Note | Streaks count up to twenty-five.
+pub const LONG_NOTE: u64 = 21
+
+// Shelf kettle | Kettle | Heat, flavour and the picture in the slice
+/// Cream of Tartar | The sugar takes one more fold before it sets.
+pub const CREAM_OF_TARTAR: u64 = 22
+/// Heat Lamp | A lamp comes down over the hook. Resting taffy finds its shine three times faster.
+pub const HEAT_LAMP: u64 = 23
+/// Vanilla | A flavour. Smooth: the glint is easier to catch.
+pub const JAR_VANILLA: u64 = 24
+/// Mint | A flavour. Stays supple in the cold and will not crack.
+pub const JAR_MINT: u64 = 25
+/// Chilli | A flavour. Holds its heat for twice as long.
+pub const JAR_CHILLI: u64 = 26
+/// Copper Jacket | Every batch leaves the kettle at its best heat.
+pub const COPPER_JACKET: u64 = 27
+/// Liquorice | A flavour. Heavy and slow to pull, and 40% longer.
+pub const JAR_LIQUORICE: u64 = 28
+/// Second Stripe | Room for another stripe in the recipe.
+pub const SECOND_STRIPE: u64 = 29
+/// Double Boiler | The sugar takes one more fold before it sets.
+pub const DOUBLE_BOILER: u64 = 30
+/// Lemon | A flavour. It fizzes: every fourth glint makes one more doubling.
+pub const JAR_LEMON: u64 = 31
+/// Reaction Pan | Flavours that react do it 60% harder, with sparks.
+pub const REACTION_PAN: u64 = 32
+/// Fine Threads | Stripes added early react nearly twice as well.
+pub const FINE_THREADS: u64 = 33
+/// Bold Bands | Each flavour you can still taste in the slice adds 20%.
+pub const BOLD_BANDS: u64 = 34
+/// Honey | A flavour. Sticky: a missed glint does not break your streak.
+pub const JAR_HONEY: u64 = 35
+/// Sugar Glass | When cold taffy cracks, the shards are swept up and double the batch.
+pub const SUGAR_GLASS: u64 = 36
+/// Third Stripe | Room for a third stripe in the recipe.
+pub const THIRD_STRIPE: u64 = 37
+/// Marbling | A batch that differs from the last one is 60% longer.
+pub const MARBLING: u64 = 38
+/// Violet | A flavour. It glows, and in the Moon's shadow it counts for double.
+pub const JAR_VIOLET: u64 = 39
+/// Slow Set | The sugar takes one more fold before it sets.
+pub const SLOW_SET: u64 = 40
+/// Rock Candy Heart | A slice with four flavours grows a heart, and is worth 60% more.
+pub const ROCK_HEART: u64 = 41
+/// Taste Memory | The first batch of any new recipe is worth four.
+pub const TASTE_MEMORY: u64 = 42
+/// Seven Layers | Every flavour in the slice adds 12%.
+pub const SEVEN_LAYERS: u64 = 43
+
+// Shelf brass | Brass | Hooks, wheels and looms that follow your hands
+/// Albert | Your first brass hook. He copies your best recent batch, over and over.
+pub const ALBERT: u64 = 44
+/// Maud | A second hook. She takes her time from Albert.
+pub const MAUD: u64 = 45
+/// In Step | When you throw, every hook throws with you and gains a second's work.
+pub const IN_STEP: u64 = 46
+/// The Twins | Two more hooks, who have never once disagreed.
+pub const TWINS: u64 = 47
+/// Flywheel | Glints spin a brass wheel. At full speed the hooks work twice as fast.
+pub const FLYWHEEL: u64 = 48
+/// Patient Hook | Keep holding and the throw makes itself. It earns half the shine.
+pub const PATIENT_HOOK: u64 = 49
+/// Helping Hook | A second hook takes the loop as well: each throw folds twice.
+pub const HELPING_HOOK: u64 = 50
+/// The Aunties | Three more hooks, all of them with opinions.
+pub const AUNTIES: u64 = 51
+/// Night Shift | The hooks work for eight hours while you are away, not one.
+pub const NIGHT_SHIFT: u64 = 52
+/// Heavy Rim | The flywheel runs on for three times as long.
+pub const HEAVY_RIM: u64 = 53
+/// Loom | Finished batches are woven through a hundred threads, and grow by 35%.
+pub const LOOM: u64 = 54
+/// Clutch | Snapping a batch on spends the flywheel to make it up to two and a half times longer.
+pub const CLUTCH: u64 = 55
+/// Overdrive | The flywheel can spin half as fast again.
+pub const OVERDRIVE: u64 = 56
+/// Braiding | The hooks braid as they pull. Each one makes the others 6% better.
+pub const BRAIDING: u64 = 57
+/// Conveyor | Batches come down the rail already folded once.
+pub const CONVEYOR: u64 = 58
+/// The Choir | Four more hooks. They hum.
+pub const CHOIR: u64 = 59
+/// Steam Whistle | A mirror batch blows the whistle: ten seconds of work, at once.
+pub const STEAM_WHISTLE: u64 = 60
+/// Governor | The flywheel never falls below a third.
+pub const GOVERNOR: u64 = 61
+/// Warp and Weft | The hooks use your recipe too, for 50% more.
+pub const WARP_AND_WEFT: u64 = 62
+/// Third Hook | Each throw folds three times.
+pub const THIRD_HOOK: u64 = 63
+/// Escapement | The hooks work 40% faster, and tick.
+pub const ESCAPEMENT: u64 = 64
+/// Grand Finale | Every tenth batch sends all the hooks at once: worth five.
+pub const GRAND_FINALE: u64 = 65
+
+// Shelf rope | Rope | Everything outside the hatch
+/// Brass Winch | A winch takes up the rope outside, and stretches it 25% further.
+pub const WINCH: u64 = 66
+/// Canisters | Little brass parcels for Bea. Heave one down the rope for a reward.
+pub const CANISTERS: u64 = 67
+/// Bigger Bonbons | Canisters carry twice as much.
+pub const BIGGER_BONBONS: u64 = 68
+/// Moon Boots | One good heave outside does the work of two.
+pub const MOON_BOOTS: u64 = 69
+/// Double Lay | The rope is laid double. Everything you hang is 30% longer.
+pub const DOUBLE_LAY: u64 = 70
+/// Rigger | A hook in a tiny helmet mends the rope while you are inside.
+pub const RIGGER: u64 = 71
+/// Sun Sail | In sunlight, batches are 50% longer.
+pub const SUN_SAIL: u64 = 72
+/// Shade Cloth | In shadow, batches are twice as long.
+pub const SHADE_CLOTH: u64 = 73
+/// Tin Umbrella | Junk that misses the rope is caught and sold.
+pub const TIN_UMBRELLA: u64 = 74
+/// Rope Harp | A clean heave sings down the rope. Everything is 50% better for a minute.
+pub const ROPE_HARP: u64 = 75
+/// Night Mail | Canisters send themselves, one every dozen batches.
+pub const NIGHT_MAIL: u64 = 76
+/// Comet Biscuits | The comet is easier to please, and pulls twice as hard.
+pub const COMET_BISCUITS: u64 = 77
+/// Long Fall | Past the turning point the rope falls toward Earth by itself. 40% longer.
+pub const LONG_FALL: u64 = 78
+/// Comet Harness | The comet comes back every third batch, not every fifth.
+pub const COMET_HARNESS: u64 = 79
+/// Postcards | Every canister comes back with a postcard. Each one adds 2% for good, up to 25.
+pub const POSTCARDS: u64 = 80
+/// Guy Lines | Brass lines steady the rope. Trouble comes half as often, and pays double.
+pub const GUY_LINES: u64 = 81
+
+// Shelf ends | Two Ends | Pulling together
+/// Feel For It | The two glints are easier to catch as they meet.
+pub const FEEL_FOR_IT: u64 = 82
+/// Same Stripe | The other end copies your recipe. Splicing goes twice as fast.
+pub const SAME_STRIPE: u64 = 83
+/// Both Kettles | Two more folds at each end before the sugar sets.
+pub const BOTH_KETTLES: u64 = 84
+/// Dad's Knot | Every batch is worked in twice as deep.
+pub const DADS_KNOT: u64 = 85
+/// The Old Song | Your hooks hear the tune down the rope, and join the splice.
+pub const OLD_SONG: u64 = 86
+/// Passing Notes | Glints caught together in a row add 12% each, up to ten.
+pub const PASSING_NOTES: u64 = 87
+/// Tight Lay | The splice is laid twice as tight.
+pub const TIGHT_LAY: u64 = 88
+/// Answering Pull | Catch the meeting glints and the next pull is already halfway out.
+pub const ANSWERING_PULL: u64 = 89
+/// Hold the Awning | Hold for a second meeting of the glints to double the batch.
+pub const HOLD_THE_AWNING: u64 = 90
+/// One Rope | Everything on both ends counts double.
+pub const ONE_ROPE: u64 = 91
+
+// Shelf master | Master Recipes | One from each card. Swap them whenever you like.
+/// Mirror Glaze | Every glint counts twice toward shine. Hooks do half the work.
+pub const MIRROR_GLAZE: u64 = 92
+/// Picture Rock | Reactions count double. Glints add half the shine.
+pub const PICTURE_ROCK: u64 = 93
+/// Perpetual Motion | Hooks work two and a half times as fast. Your own batches are a third shorter.
+pub const PERPETUAL_MOTION: u64 = 94
+/// Held Breath | Let the first glint pass and throw on the second. Its shine counts two and a half times.
+pub const HELD_BREATH: u64 = 95
+/// Kaleidoscope | A fourth stripe, and every stripe is added twice.
+pub const KALEIDOSCOPE: u64 = 96
+/// Cat's Cradle | The hooks take the loop from you: one more fold on every throw, but the glint only counts half.
+pub const CATS_CRADLE: u64 = 97
+/// Solo | The hooks fall silent and listen. All their work goes into your own hands, and more.
+pub const SOLO: u64 = 98
+/// Everlasting | Reactions last: each batch adds 8% to the next while the recipe stays the same, up to 30.
+pub const EVERLASTING: u64 = 99
+/// Orchestra | The hooks keep your streak: each glint in a row speeds them up by 12%.
+pub const ORCHESTRA: u64 = 100
+
+pub const ITEMS: u64 = 101
+pub const HANDS_AT: u64 = 0
+pub const KETTLE_AT: u64 = 22
+pub const BRASS_AT: u64 = 44
+pub const ROPE_AT: u64 = 66
+pub const ENDS_AT: u64 = 82
+pub const MASTER_AT: u64 = 92
+
+// Slack in metres. Masters are free, and chosen three to a card.
+const COSTS: [f64; 101] = [
+    60.0, 1700.0, 2400.0, 5700.0, 17000.0, 17000.0, 17000.0, 44000.0, 54000.0, 220000.0, 890000.0,
+    1200000.0, 6700000.0, 6700000.0, 30000000.0, 30000000.0, 73000000.0, 230000000.0, 320000000.0, 2700000000.0, 42000000000.0, 160000000000.0,
+    240.0, 9900.0, 9900.0, 16000.0, 68000.0, 68000.0, 110000.0, 310000.0, 430000.0, 980000.0, 980000.0,
+    3700000.0, 3700000.0, 29000000.0, 29000000.0, 48000000.0, 91000000.0, 240000000.0, 330000000.0, 5800000000.0, 87000000000.0, 170000000000.0,
+    1300.0, 4900.0, 14000.0, 14000.0, 24000.0, 72000.0, 72000.0, 140000.0, 410000.0, 1000000.0, 1700000.0,
+    12000000.0, 12000000.0, 38000000.0, 38000000.0, 110000000.0, 250000000.0, 1000000000.0, 4100000000.0, 29000000000.0, 110000000000.0, 290000000000.0,
+    33000.0, 120000.0, 930000.0, 2400000.0, 21000000.0, 98000000.0, 98000000.0, 98000000.0, 170000000.0, 300000000.0, 1100000000.0,
+    3900000000.0, 15000000000.0, 110000000000.0, 160000000000.0, 420000000000.0, 2000000000000.0, 5200000000000.0, 13520000000000.0, 35152000000000.0, 91395200000000.0, 237627520000000.0,
+    617831552000000.1, 1606362035200000.5, 4176541291520001.5, 10859007357952004.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    0.0, 0.0,
+]
+
+// The least grade of sugar for each.
+const GRADES: [u64; 101] = [
+    0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5,
+    0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 3, 4, 4, 4, 5, 5, 5,
+    0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5,
+    1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    2, 2, 2, 4, 4, 4, 6, 6, 6,
+]
+
+pub fn cost_of(item: u64) -> f64 { COSTS[item] }
+pub fn grade_of(item: u64) -> u64 { GRADES[item] }
+
+/// The fitting that must be put away to use this one, or EMPTY.
+pub fn rival(item: u64) -> u64 {
+    if item == SLOW_HANDS { QUICK_HANDS }
+    else if item == QUICK_HANDS { SLOW_HANDS }
+    else if item == FINE_THREADS { BOLD_BANDS }
+    else if item == BOLD_BANDS { FINE_THREADS }
+    else if item == CLUTCH { OVERDRIVE }
+    else if item == OVERDRIVE { CLUTCH }
+    else if item == SUN_SAIL { SHADE_CLOTH }
+    else if item == SHADE_CLOTH { SUN_SAIL }
+    else { EMPTY }
+}
+
+pub fn shelf_of(item: u64) -> u64 {
+    if item < KETTLE_AT { 0 } else if item < BRASS_AT { 1 } else if item < ROPE_AT { 2 } else if item < ENDS_AT { 3 } else if item < MASTER_AT { 4 } else { 5 }
+}
+
+test "rivals agree with each other" {
+    for i in 0..ITEMS {
+        let r = rival(i)
+        if r != EMPTY { assert rival(r) == i && cost_of(r) == cost_of(i) }
+    }
+}
+
+test "shelves get dearer as they go" {
+    for i in 1..MASTER_AT {
+        if shelf_of(i) == shelf_of(i - 1) { assert cost_of(i) >= cost_of(i - 1) }
+    }
+}
+
+/// Which jar on the shelf opens this flavour, or EMPTY for Dad's own stripe.
+pub fn jar_of(flavour: u64) -> u64 {
+    match flavour {
+        1 => JAR_VANILLA,
+        2 => JAR_MINT,
+        3 => JAR_CHILLI,
+        4 => JAR_LIQUORICE,
+        5 => JAR_LEMON,
+        6 => JAR_HONEY,
+        7 => JAR_VIOLET,
+        _ => EMPTY,
+    }
+}

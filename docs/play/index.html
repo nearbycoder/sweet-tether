@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sweet Tether</title>
+<meta name="description" content="384,400 kilometres of taffy. Start pulling.">
+<meta name="theme-color" content="#17111a">
+<link rel="icon" href="../media/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/sansita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="cover" role="status"><div><h1>Sweet Tether</h1><p id="loading">Warming the kettle</p><div class="bar"><i></i></div></div></div>
+
+<main id="game" hidden>
+  <div id="pull" tabindex="0" role="application" aria-label="The taffy. Hold Space to pull, let go to throw. Press Tab for the shelves."></div>
+  <section id="field" aria-label="The rope">
+    <header id="head">
+      <div id="distance"><b id="rope">0 m</b><span id="togo">of 384,400 km</span></div>
+      <div id="line" role="img" aria-label="Rope hung so far"><i></i><em></em></div>
+      <p id="goal"></p>
+    </header>
+    <button id="menu" class="round" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="acts"></div>
+    <div id="batch" aria-hidden="true"><b></b><span></span><div class="pips"></div></div>
+    <div id="floats" aria-hidden="true"></div>
+    <p id="hint"></p>
+    <div id="talk" aria-live="polite"><div id="radio" aria-hidden="true"><i></i></div><p id="caption"></p></div>
+  </section>
+  <aside id="shop" aria-label="The shelves">
+    <div class="awning" aria-hidden="true"></div>
+    <div id="purse"><div><span>Taffy to spend</span><b id="slack">0 m</b></div><p id="rate"></p><button id="fold" aria-expanded="true" aria-controls="goods" aria-label="Hide the shelves"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <nav id="tabs" role="tablist" aria-label="Shelves"></nav>
+    <div id="goods" role="tabpanel" tabindex="-1"></div>
+    <div id="ranks" role="group" aria-label="Until the next boil"></div>
+  </aside>
+</main>
+<div id="wipe" aria-hidden="true"></div>
+<div id="credits" hidden></div>
+<dialog id="box"></dialog>
+<div id="say" class="sr" aria-live="polite"></div>
+<noscript>Sweet Tether needs JavaScript and WebGL 2.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

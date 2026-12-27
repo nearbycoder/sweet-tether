@@ -1,0 +1,227 @@
+namespace sim
+
+// Outside the hatch: parcels to send, strands to mend, junk to catch, and a
+// comet with a sweet tooth. Nothing out here is ever lost by being late.
+
+pub const JOB_NONE: u64 = 0
+pub const JOB_CANISTER: u64 = 1
+pub const JOB_FRAY: u64 = 2
+pub const JOB_JUNK: u64 = 3
+// At halfway the rope itself has something to say.
+pub const JOB_TUG: u64 = 4
+
+pub const COMET_AWAY: u64 = 0
+pub const COMET_HUNGRY: u64 = 1
+pub const COMET_FRIEND: u64 = 2
+
+pub fn Game.comet_every(g: Game) -> u64 { if g.has(COMET_HARNESS) { 3 } else { 5 } }
+
+/// What a job pays, in seconds of your own best pace.
+pub fn Game.job_pay(g: Game, kind: u64) -> f64 {
+    let seconds: f64 = if kind == JOB_CANISTER { 40.0 } else if kind == JOB_FRAY { 25.0 } else { 35.0 }
+    if kind == JOB_CANISTER && g.has(BIGGER_BONBONS) { seconds *= 2.0 }
+    if kind != JOB_CANISTER && g.has(GUY_LINES) { seconds *= 2.0 }
+    seconds * g.book.pace
+}
+
+/// What the job that is waiting would pay.
+@export("game_job_pay")
+pub fn game_job_pay(g: Game) -> f64 { g.job_pay(g.job.kind) }
+
+priv fn Game.next_job(g: Game) -> u64 {
+    let turn = (g.book.parcels + g.book.mended) % 3
+    let canisters = g.has(CANISTERS) && !g.has(NIGHT_MAIL)
+    if canisters && turn == 0 { return JOB_CANISTER }
+    if g.book.grade >= 4 && turn == 2 { return JOB_JUNK }
+    if g.book.grade >= 3 && g.book.phase == ALONE { return JOB_FRAY }
+    if canisters { JOB_CANISTER } else { JOB_NONE }
+}
+
+pub fn Game.start_job(mut g: Game, kind: u64) {
+    let need: u64 = if kind == JOB_CANISTER { 3 } else if kind == JOB_TUG { 3 } else { 4 }
+    g.job = Job { kind, need, last: kind }
+    g.tell(SIG_JOB, kind.to_f64(), DOOR_X, DOOR_Y)
+}
+
+/// Pay for a job, whether it was done by hand or by brass.
+pub fn Game.finish_job(mut g: Game, kind: u64) {
+    let pay = g.job_pay(kind)
+    if kind == JOB_CANISTER {
+        g.book.parcels += 1
+        if g.has(POSTCARDS) && g.book.postcards < 25 { g.book.postcards += 1; g.retune() }
+    } else { g.book.mended += 1 }
+    g.hang(pay)
+    g.last_job = pay
+    g.tell(SIG_JOB_DONE, pay, DOOR_X, DOOR_Y)
+}
+
+priv fn Game.rest_job(mut g: Game) {
+    let wait: f64 = 80.0
+    if g.has(GUY_LINES) { wait *= 2.0 }
+    g.job = Job { wait, done: 2.4, last: g.job.kind }
+}
+
+/// One throw of the rope outside.
+pub fn Game.heave(mut g: Game, perfect: bool) {
+    let strong: u64 = if perfect { 2 } else { 1 }
+    if perfect && g.has(MOON_BOOTS) { strong = 4 }
+    if perfect && g.has(ROPE_HARP) && g.view == OUTSIDE { g.boost = 60.0 }
+    if g.book.phase == HAULING {
+        g.haul_on(perfect)
+        return
+    }
+    g.tell(SIG_HEAVE, strong.to_f64(), HOOK_X, HOOK_Y)
+    if g.job.kind == JOB_NONE { return }
+    if g.job.kind == JOB_TUG { strong = 1 }
+    g.job.progress += strong
+    if g.job.kind == JOB_TUG {
+        // Somebody answers.
+        g.tug_wait = 0.9
+        if g.job.progress == g.job.need { g.answered() }
+        return
+    }
+    if g.job.progress >= g.job.need {
+        let kind = g.job.kind
+        g.finish_job(kind)
+        g.rest_job()
+    }
+}
+
+pub fn Game.outside(mut g: Game, dt: f64) {
+    if g.boost > 0.0 { g.boost = upper(0.0, g.boost - dt) }
+    if g.job.done > 0.0 { g.job.done = upper(0.0, g.job.done - dt) }
+    if g.tug_wait > 0.0 {
+        g.tug_wait -= dt
+        if g.tug_wait <= 0.0 { g.tell(SIG_TUG, g.job.progress.to_f64(), HOOK_X, HOOK_Y) }
+    }
+    if g.book.phase != ALONE && g.book.phase != TOGETHER && g.book.phase != HOME { return }
+    if g.job.kind == JOB_NONE {
+        g.job.wait -= dt
+        if g.job.wait <= 0.0 && g.view == INSIDE && g.trial == NO_TRIAL {
+            let kind = g.next_job()
+            if kind == JOB_NONE { g.job.wait = 5.0 } else { g.start_job(kind) }
+        }
+    } else {
+        g.job.wait += dt
+        let helped = (g.job.kind == JOB_FRAY && g.has(RIGGER)) || (g.job.kind == JOB_JUNK && g.has(TIN_UMBRELLA))
+        if helped && g.job.wait > 8.0 && g.view == INSIDE {
+            let kind = g.job.kind
+            g.finish_job(kind)
+            g.rest_job()
+        }
+    }
+    // The comet.
+    if g.book.comet == COMET_AWAY && g.book.phase == ALONE && g.book.grade >= 5 && g.book.rope > 60500000.0 {
+        g.book.comet = COMET_HUNGRY
+        g.tell(SIG_COMET, 0.0, 0.0, 0.0)
+    }
+    g.comet_wants = if g.book.comet == COMET_HUNGRY { g.craving(g.book.comet_fed) } else { EMPTY }
+}
+
+/// The comet only ever asks for something that is already on the shelf.
+priv fn Game.craving(g: Game, turn: u64) -> u64 {
+    let left = turn * 3 + 1
+    let f: u64 = 0
+    for _i in 0..64 {
+        f = (f + 1) % FLAVOURS
+        if g.flavour_open(f) {
+            if left == 0 { return f }
+            left -= 1
+        }
+    }
+    ROSE
+}
+
+pub fn Game.flavour_open(g: Game, flavour: u64) -> bool {
+    let jar = jar_of(flavour)
+    flavour < FLAVOURS && (jar == EMPTY || g.has(jar))
+}
+
+/// A batch goes past the comet on its way down the rope.
+pub fn Game.feed_comet(mut g: Game) {
+    if g.book.comet == COMET_HUNGRY && g.slice.age[g.comet_wants % FLAVOURS] > 0 {
+        g.book.comet_fed += 1
+        let enough: u64 = if g.has(COMET_BISCUITS) { 1 } else { 3 }
+        if g.book.comet_fed >= enough { g.book.comet = COMET_FRIEND }
+        g.tell(SIG_COMET, g.book.comet_fed.to_f64(), 0.0, 0.0)
+    } else if g.book.comet == COMET_FRIEND && g.book.batches % g.comet_every() == 0 {
+        g.tell(SIG_COMET, 9.0, 0.0, 0.0)
+    }
+}
+
+/// Go through the hatch, or to the end of the rope. Whatever was on the hook waits.
+@export("game_go")
+pub fn game_go(mut g: Game, view: u32) -> u32 {
+    let to = view.to_u64()
+    if to == g.view || to > DUET { return 0 }
+    if g.book.phase != ALONE && g.book.phase != TOGETHER && g.book.phase != HOME { return 0 }
+    if to == OUTSIDE && g.book.grade == 0 { return 0 }
+    if to == DUET && (g.book.phase != TOGETHER || g.book.grade < 6) { return 0 }
+    g.move_to(to)
+    1
+}
+
+pub fn Game.move_to(mut g: Game, to: u64) {
+    if g.view != OUTSIDE && to == OUTSIDE {
+        g.kept = g.skein
+        g.kept_hands = g.hands
+        g.kept_live = if g.hands.mode == PULLING { 1 } else { 0 }
+        g.view = to
+        g.begin_batch()
+    } else if g.view == OUTSIDE && g.kept_live == 1 {
+        g.view = to
+        g.skein = g.kept
+        g.hands = g.kept_hands
+        g.hands.held = 0
+        g.kept_live = 0
+    } else {
+        g.view = to
+        g.begin_batch()
+    }
+}
+
+test "a job outside pays and then rests" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.grade = 2
+    g.book.own[CANISTERS] = 1
+    g.book.pace = 10.0
+    g.job.wait = 0.0
+    g.outside(DT)
+    assert g.job.kind == JOB_CANISTER
+    assert game_go(mut g, 1) == 1
+    g.heave(true)
+    assert g.job.kind == JOB_CANISTER
+    g.heave(false)
+    assert g.job.kind == JOB_NONE && g.book.parcels == 1
+    assert g.book.slack == 400.0
+}
+
+test "the comet asks only for open flavours, and is fed by them" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.grade = 5
+    g.book.rope = 61000000.0
+    g.book.own[JAR_MINT] = 1
+    g.outside(DT)
+    assert g.book.comet == COMET_HUNGRY
+    for _i in 0..3 {
+        g.outside(DT)
+        assert g.flavour_open(g.comet_wants)
+        g.slice.begin(g.comet_wants)
+        g.feed_comet()
+    }
+    assert g.book.comet == COMET_FRIEND
+}
+
+test "a batch waits on the hook while you are outside" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.grade = 2
+    g.begin_batch()
+    g.skein.folds = 3
+    assert game_go(mut g, 1) == 1
+    assert g.skein.folds == HEAVE_FOLDS
+    assert game_go(mut g, 0) == 1
+    assert g.skein.folds == 3
+}

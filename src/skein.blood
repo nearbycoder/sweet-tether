@@ -1,0 +1,427 @@
+namespace sim
+
+// The taffy.
+//
+// A skein hangs between the brass hook and Odile's mittens. It is one chain of
+// NODES soft particles with volume: stretch it and it thins, let it hang and it
+// sags as far as its heat allows.
+//
+// The skein has two legs, because it loops around the hook. Folding swings the
+// free end up and over the hook, so that the middle hangs down in a U. The two
+// sides of that U then become the two legs of a new, shorter, thicker skein with
+// twice the strands. `regrip` does that renaming without moving any taffy.
+
+pub const NODES: u64 = 36
+pub const CAP_RINGS: u64 = 7
+pub const RINGS: u64 = 43
+pub const SIDES: u64 = 34
+pub const SKIN_STRIDE: u64 = 12
+pub const HOOK_X: f64 = 0.95
+pub const HOOK_Y: f64 = 1.42
+pub const PRONG: f64 = 0.042
+pub const DOOR_X: f64 = 2.72
+pub const DOOR_Y: f64 = 1.25
+
+@repr(C) @derive(Copy)
+pub struct Skein {
+    x: [f64; 36] = [0.0; 36]
+    y: [f64; 36] = [0.0; 36]
+    z: [f64; 36] = [0.0; 36]
+    vx: [f64; 36] = [0.0; 36]
+    vy: [f64; 36] = [0.0; 36]
+    vz: [f64; 36] = [0.0; 36]
+    // Half the gap between the legs, beyond where they would rest.
+    ex: [f64; 36] = [0.0; 36]
+    ey: [f64; 36] = [0.0; 36]
+    ez: [f64; 36] = [0.0; 36]
+    wx: [f64; 36] = [0.0; 36]
+    wy: [f64; 36] = [0.0; 36]
+    wz: [f64; 36] = [0.0; 36]
+    // The length the taffy would like to be. It flows to follow a pull.
+    rest: f64 = 0.7
+    volume: f64 = 0.066
+    twist: f64 = 0.0
+    heat: f64 = 0.8
+    folds: u64 = 0
+    // 1 when the skein is on the hook and drawn at all.
+    live: f64 = 0.0
+}
+
+/// A short, fat skein between the hook and the point (hx, hy).
+pub fn Skein.lay(mut s: Skein, hx: f64, hy: f64) {
+    let last = (NODES - 1).to_f64()
+    for i in 0..NODES {
+        let u = i.to_f64() / last
+        s.x[i] = mix(HOOK_X, hx, u)
+        s.y[i] = mix(HOOK_Y, hy, u) - 0.1 * (u * PI).sin()
+        s.z[i] = 0.0
+        s.vx[i] = 0.0
+        s.vy[i] = 0.0
+        s.vz[i] = 0.0
+        s.ex[i] = 0.0
+        s.ey[i] = 0.0
+        s.ez[i] = 0.0
+        s.wx[i] = 0.0
+        s.wy[i] = 0.0
+        s.wz[i] = 0.0
+    }
+    s.rest = 0.75
+    s.twist = 0.5
+}
+
+/// How much longer than the gap this taffy hangs. Hot taffy pours; cold is stiff.
+pub fn slackness(heat: f64) -> f64 {
+    0.012 + 0.05 * ease(0.3, 0.6, heat) + 0.26 * ease(0.66, 0.95, heat)
+}
+
+/// Advance the soft body by dt. Each end is pinned when its flag is set.
+pub fn Skein.flow(mut s: Skein, dt: f64, head: bool, hx: f64, hy: f64, tail: bool, tx: f64, ty: f64, gravity: f64) {
+    let last = NODES - 1
+    let drag = (-(1.5 + 2.2 * (1.0 - unit(s.heat))) * dt).exp()
+    let px: [f64; 36] = s.x
+    let py: [f64; 36] = s.y
+    let pz: [f64; 36] = s.z
+    for i in 0..NODES {
+        s.vy[i] -= gravity * dt
+        s.x[i] += s.vx[i] * dt
+        s.y[i] += s.vy[i] * dt
+        s.z[i] += s.vz[i] * dt
+    }
+    let seg = s.rest / last.to_f64()
+    let bend = 0.10 + 0.22 * (1.0 - ease(0.15, 0.6, s.heat))
+    for round in 0..18 {
+        if head {
+            s.x[0] = hx
+            s.y[0] = hy
+            s.z[0] = 0.0
+        }
+        if tail {
+            s.x[last] = tx
+            s.y[last] = ty
+            s.z[last] = 0.0
+        }
+        // Sweep from alternate ends so that neither end leads.
+        for k in 0..last {
+            let i = if round % 2 == 0 { k } else { last - 1 - k }
+            let dx = s.x[i + 1] - s.x[i]
+            let dy = s.y[i + 1] - s.y[i]
+            let dz = s.z[i + 1] - s.z[i]
+            let d = (dx * dx + dy * dy + dz * dz).sqrt() + 0.000001
+            // Taffy resists stretching fully and bunching only a little.
+            let give = if d > seg { 0.5 } else { 0.16 }
+            let f = (d - seg) / d * give
+            s.x[i] += dx * f
+            s.y[i] += dy * f
+            s.z[i] += dz * f
+            s.x[i + 1] -= dx * f
+            s.y[i + 1] -= dy * f
+            s.z[i + 1] -= dz * f
+        }
+        if round % 6 == 5 {
+            for i in 1..last {
+                s.x[i] += ((s.x[i - 1] + s.x[i + 1]) * 0.5 - s.x[i]) * bend
+                s.y[i] += ((s.y[i - 1] + s.y[i + 1]) * 0.5 - s.y[i]) * bend
+                s.z[i] += ((s.z[i - 1] + s.z[i + 1]) * 0.5 - s.z[i]) * bend
+            }
+        }
+    }
+    for i in 0..NODES {
+        // Nothing sinks through the workshop floor.
+        if s.y[i] < 0.07 { s.y[i] = 0.07 }
+        s.vx[i] = (s.x[i] - px[i]) / dt * drag
+        s.vy[i] = (s.y[i] - py[i]) / dt * drag
+        s.vz[i] = (s.z[i] - pz[i]) / dt * drag
+        // The legs spring together, overshoot a touch, and stick.
+        s.wx[i] = (s.wx[i] - s.ex[i] * 210.0 * dt) * (1.0 - 13.0 * dt)
+        s.wy[i] = (s.wy[i] - s.ey[i] * 210.0 * dt) * (1.0 - 13.0 * dt)
+        s.wz[i] = (s.wz[i] - s.ez[i] * 210.0 * dt) * (1.0 - 13.0 * dt)
+        s.ex[i] += s.wx[i] * dt
+        s.ey[i] += s.wy[i] * dt
+        s.ez[i] += s.wz[i] * dt
+    }
+}
+
+/// The free end is on the hook and the middle hangs. Call the two sides legs.
+pub fn Skein.regrip(mut s: Skein) {
+    let old: Skein = s
+    let last = NODES - 1
+    for i in 0..NODES {
+        // Sample both sides at the same distance from the hook.
+        let at = i.to_f64() * 0.5
+        let a = lesser(at.to_u64(), last - 1)
+        let f = at - a.to_f64()
+        let b = last - a
+        let ax = mix(old.x[a], old.x[a + 1], f)
+        let ay = mix(old.y[a], old.y[a + 1], f)
+        let az = mix(old.z[a], old.z[a + 1], f)
+        let bx = mix(old.x[b], old.x[b - 1], f)
+        let by = mix(old.y[b], old.y[b - 1], f)
+        let bz = mix(old.z[b], old.z[b - 1], f)
+        s.x[i] = (ax + bx) * 0.5
+        s.y[i] = (ay + by) * 0.5
+        s.z[i] = (az + bz) * 0.5
+        s.vx[i] = mix(old.vx[a], old.vx[b], 0.5)
+        s.vy[i] = mix(old.vy[a], old.vy[b], 0.5)
+        s.vz[i] = 0.0
+        s.ex[i] = (bx - ax) * 0.5
+        s.ey[i] = (by - ay) * 0.5
+        s.ez[i] = (bz - az) * 0.5
+        s.wx[i] = 0.0
+        s.wy[i] = 0.0
+        s.wz[i] = 0.0
+    }
+    s.rest = old.rest * 0.5
+    s.folds += 1
+    s.twist = old.twist * 0.5 + 0.7
+}
+
+/// The distance along the chain, end to end.
+pub fn Skein.span(s: Skein) -> f64 {
+    let sum = 0.0
+    for i in 0..(NODES - 1) {
+        let dx = s.x[i + 1] - s.x[i]
+        let dy = s.y[i + 1] - s.y[i]
+        let dz = s.z[i + 1] - s.z[i]
+        sum += (dx * dx + dy * dy + dz * dz).sqrt()
+    }
+    sum
+}
+
+/// Write the skein's surface. Both legs are tubes of RINGS × SIDES vertices of
+/// SKIN_STRIDE floats: position, normal, distance along, place in the slice,
+/// thickness, then the direction the strands run. Returns the number of vertices.
+pub fn Skein.skin(s: Skein, mut out: [f32]) -> u64 {
+    let total = 2 * RINGS * SIDES
+    if out.len() < total * SKIN_STRIDE || s.live <= 0.0 { return 0 }
+    let last = NODES - 1
+    let length = upper(0.2, s.span())
+    // Constant volume: the longer the skein, the finer it is.
+    let half_area = s.volume * s.live / length * 0.5
+    let deep = (half_area / PI).sqrt()
+    // Few strands stand apart in ridges; many melt together into a flat satin.
+    let ridges = doublings(lesser(s.folds, 4)) * 0.5
+    let ridge_depth = if s.folds == 0 { 0.0 } else { 0.40 * (-(s.folds.to_f64() - 1.0) * 0.30).exp() }
+    let flat = 1.0 + 0.24 * ease(0.0, 5.0, s.folds.to_f64())
+    let wide = deep * flat
+    let thin = deep / flat
+    let run: [f64; 108] = [0.0; 108]
+    s.directions(mut run)
+    for leg in 0..2 {
+        let side = if leg == 0 { -1.0 } else { 1.0 }
+        // First the path of this leg, and which way its width faces.
+        let path: [f64; 129] = [0.0; 129]
+        let face: [f64; 129] = [0.0; 129]
+        for ring in 0..RINGS {
+            let node = if ring < CAP_RINGS { 0u64 } else { ring - CAP_RINGS }
+            let u = node.to_f64() / last.to_f64()
+            let tx = run[node * 3]
+            let ty = run[node * 3 + 1]
+            let tz = run[node * 3 + 2]
+            let bx = -tz * tx
+            let by = -tz * ty
+            let bz = 1.0 - tz * tz
+            let bl = 1.0 / ((bx * bx + by * by + bz * bz).sqrt() + 0.000001)
+            bx *= bl
+            by *= bl
+            bz *= bl
+            let nx = by * tz - bz * ty
+            let ny = bz * tx - bx * tz
+            let nz = bx * ty - by * tx
+            let open = mix(PRONG + wide * 0.52, wide * 0.86 * girth(u), ease(0.0, 0.2, u))
+            let at = ring * 3
+            if ring < CAP_RINGS {
+                // Around the far side of the prong, where the two legs are one.
+                let t = (1.0 - ring.to_f64() / CAP_RINGS.to_f64()) * PI * 0.5
+                let st = t.sin()
+                let ct = t.cos()
+                path[at] = s.x[0] + (side * bx * ct - tx * st) * open
+                path[at + 1] = s.y[0] + (side * by * ct - ty * st) * open
+                path[at + 2] = s.z[0] + (side * bz * ct - tz * st) * open
+                face[at] = bx * ct - side * tx * st
+                face[at + 1] = by * ct - side * ty * st
+                face[at + 2] = bz * ct - side * tz * st
+            } else {
+                // Twist winds up after the hook and lies flat again in the hand.
+                let turn = s.twist * ease(0.02, 0.9, u)
+                let c = turn.cos()
+                let q = turn.sin()
+                face[at] = bx * c + nx * q
+                face[at + 1] = by * c + ny * q
+                face[at + 2] = bz * c + nz * q
+                path[at] = s.x[node] + side * (face[at] * open + s.ex[node])
+                path[at + 1] = s.y[node] + side * (face[at + 1] * open + s.ey[node])
+                path[at + 2] = s.z[node] + side * (face[at + 2] * open + s.ez[node])
+            }
+        }
+        // Bunched taffy zigzags a little. Iron that out, then run a tube along it.
+        for _round in 0..7 {
+            iron(mut path)
+            iron(mut face)
+        }
+        let along: [f64; 129] = [0.0; 129]
+        tangents(path, mut along, RINGS)
+        for ring in 0..RINGS {
+            let node = if ring < CAP_RINGS { 0u64 } else { ring - CAP_RINGS }
+            let u = node.to_f64() / last.to_f64()
+            let i = ring * 3
+            if ring == 0 {
+                // Both legs meet here, so both must agree on the direction.
+                along[i] = 0.0
+                along[i + 1] = 0.0
+                along[i + 2] = side
+            }
+            let tx = along[i]
+            let ty = along[i + 1]
+            let tz = along[i + 2]
+            let dot = face[i] * tx + face[i + 1] * ty + face[i + 2] * tz
+            let dx = face[i] - tx * dot
+            let dy = face[i + 1] - ty * dot
+            let dz = face[i + 2] - tz * dot
+            let dl = 1.0 / ((dx * dx + dy * dy + dz * dz).sqrt() + 0.000001)
+            dx *= dl
+            dy *= dl
+            dz *= dl
+            let ox = dy * tz - dz * ty
+            let oy = dz * tx - dx * tz
+            let oz = dx * ty - dy * tx
+            let body = girth(u)
+            if node == last { body *= 0.25 }
+            let a = wide * body
+            let b = thin * body
+            for k in 0..SIDES {
+                let angle = k.to_f64() / SIDES.to_f64() * PI * 2.0
+                let p = angle.cos()
+                let r = angle.sin()
+                let wave = (ridges * PI * (p + 1.0) * 0.5).sin().abs().sqrt()
+                let lift = 1.0 - ridge_depth * (1.0 - wave) * (1.0 - p * p * p * p)
+                let at = (leg * RINGS * SIDES + ring * SIDES + k) * SKIN_STRIDE
+                out[at] = (path[i] + dx * p * a + ox * r * b * lift).to_f32()
+                out[at + 1] = (path[i + 1] + dy * p * a + oy * r * b * lift).to_f32()
+                out[at + 2] = (path[i + 2] + dz * p * a + oz * r * b * lift).to_f32()
+                out[at + 6] = (u * length).to_f32()
+                out[at + 7] = (0.5 + side * 0.25 + 0.25 * p).to_f32()
+                out[at + 8] = (b * lift * r.abs() + 0.2 * b).to_f32()
+                out[at + 9] = tx.to_f32()
+                out[at + 10] = ty.to_f32()
+                out[at + 11] = tz.to_f32()
+            }
+        }
+    }
+    normals(mut out)
+    total
+}
+
+/// How full the skein is at u: slim over the hook, round in the belly, gathered
+/// in the hand.
+priv fn girth(u: f64) -> f64 {
+    (0.86 + 0.2 * (u * PI).sin()) * (1.0 - 0.34 * ease(0.86, 1.0, u)) * mix(0.60, 1.0, ease(0.0, 0.24, u))
+}
+
+/// Relax a path of RINGS points toward its own average, leaving the ends alone.
+priv fn iron(mut path: [f64]) {
+    for axis in 0..3 {
+        let before = path[axis]
+        for i in 1..(RINGS - 1) {
+            let here = path[i * 3 + axis]
+            path[i * 3 + axis] = (before + here * 2.0 + path[i * 3 + 3 + axis]) * 0.25
+            before = here
+        }
+    }
+}
+
+/// Unit directions of a path of `n` points.
+priv fn tangents(path: [f64], mut along: [f64], n: u64) {
+    for i in 0..n {
+        let a = if i == 0 { 0u64 } else { i - 1 }
+        let b = lesser(i + 1, n - 1)
+        for axis in 0..3 { along[i * 3 + axis] = path[b * 3 + axis] - path[a * 3 + axis] }
+        unitize(mut along, i * 3)
+    }
+}
+
+/// Unit tangents along the chain, smoothed so that a fat skein can turn a tight
+/// corner without creasing. At the hook they lean toward the open side.
+priv fn Skein.directions(s: Skein, mut run: [f64]) {
+    let last = NODES - 1
+    for i in 0..NODES {
+        let a = if i == 0 { 0u64 } else { i - 1 }
+        let b = lesser(i + 1, last)
+        run[i * 3] = s.x[b] - s.x[a]
+        run[i * 3 + 1] = s.y[b] - s.y[a]
+        run[i * 3 + 2] = s.z[b] - s.z[a]
+        unitize(mut run, i * 3)
+    }
+    run[0] = run[0] * 0.5 - 0.8
+    for _round in 0..5 {
+        for axis in 0..3 {
+            let before = run[axis]
+            for i in 1..last {
+                let here = run[i * 3 + axis]
+                run[i * 3 + axis] = (before + here * 2.0 + run[i * 3 + 3 + axis]) * 0.25
+                before = here
+            }
+        }
+    }
+    for i in 0..NODES { unitize(mut run, i * 3) }
+}
+
+priv fn unitize(mut v: [f64], at: u64) {
+    let l = 1.0 / ((v[at] * v[at] + v[at + 1] * v[at + 1] + v[at + 2] * v[at + 2]).sqrt() + 0.000001)
+    v[at] *= l
+    v[at + 1] *= l
+    v[at + 2] *= l
+}
+
+/// Smooth normals from the neighbours on the ring grid.
+priv fn normals(mut out: [f32]) {
+    for leg in 0..2 {
+        for ring in 0..RINGS {
+            let r0 = if ring == 0 { 0u64 } else { ring - 1 }
+            let r1 = lesser(ring + 1, RINGS - 1)
+            for k in 0..SIDES {
+                let base = leg * RINGS
+                let a = ((base + r0) * SIDES + k) * SKIN_STRIDE
+                let b = ((base + r1) * SIDES + k) * SKIN_STRIDE
+                let c = ((base + ring) * SIDES + (k + SIDES - 1) % SIDES) * SKIN_STRIDE
+                let d = ((base + ring) * SIDES + (k + 1) % SIDES) * SKIN_STRIDE
+                let ux = out[b] - out[a]
+                let uy = out[b + 1] - out[a + 1]
+                let uz = out[b + 2] - out[a + 2]
+                let wx = out[d] - out[c]
+                let wy = out[d + 1] - out[c + 1]
+                let wz = out[d + 2] - out[c + 2]
+                let nx = wy * uz - wz * uy
+                let ny = wz * ux - wx * uz
+                let nz = wx * uy - wy * ux
+                let l = 1.0 / ((nx * nx + ny * ny + nz * nz).sqrt() + 0.0000000001)
+                let at = ((base + ring) * SIDES + k) * SKIN_STRIDE
+                out[at + 3] = nx * l
+                out[at + 4] = ny * l
+                out[at + 5] = nz * l
+            }
+        }
+    }
+}
+
+test "a skein hangs from the hook without tearing" {
+    let s = Skein {}
+    s.lay(-0.4, 1.1)
+    s.live = 1.0
+    for _i in 0..600 { s.flow(0.00833, true, HOOK_X, HOOK_Y, true, -0.4, 1.1, 3.2) }
+    assert s.span() > 1.2 && s.span() < 1.7
+    assert s.y[18] > 0.4 && s.y[18] < 1.4
+}
+
+test "regripping keeps every bit of taffy and doubles the legs" {
+    let s = Skein {}
+    s.lay(-1.4, 1.1)
+    s.rest = 2.4
+    for i in 0..60 {
+        let t = i.to_f64() / 60.0
+        s.flow(0.00833, true, HOOK_X, HOOK_Y, true, mix(-1.4, HOOK_X, t), mix(1.1, HOOK_Y, t), 3.2)
+    }
+    let before = s.span()
+    s.regrip()
+    assert s.folds == 1
+    assert (s.span() * 2.0 - before).abs() < before * 0.16
+}

@@ -1,0 +1,21 @@
+namespace sim
+
+/// Advance everything by `seconds`, in fixed ticks. `held` is a set of HOLD_ and
+/// PRESS_ bits; presses count for the first tick only.
+@export("game_step")
+pub fn game_step(mut g: Game, seconds: f64, held: u32) -> u32 {
+    let h = held.to_u64()
+    let ticks = lesser((unit(seconds / 0.1) * 0.1 / DT + 0.5).to_u64(), 12)
+    for _i in 0..ticks {
+        g.clock += DT
+        g.book.played += DT
+        if g.book.phase != RIDING && !(g.book.phase == HOME && g.ride.time > 0.0 && g.ride.place < 1.0) {
+            g.work(h, DT)
+            g.machines(DT)
+        }
+        g.outside(DT)
+        g.story(DT)
+        h = h & (HOLD_GRAB | HOLD_PULL)
+    }
+    ticks.to_u32()
+}

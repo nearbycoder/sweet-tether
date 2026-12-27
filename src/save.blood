@@ -1,0 +1,193 @@
+namespace sim
+
+// The save is the Book, field by field, as whole and fractional numbers, with a
+// checksum at the end. A save that fails any test is refused whole.
+
+pub const SAVE_CELLS: u64 = 281
+pub const SAVE_MARK: f64 = 384400.0
+
+priv fn put(mut out: [f64], mut at: u64, value: f64) {
+    out[at] = value
+    at += 1
+}
+
+priv fn put_all(mut out: [f64], mut at: u64, list: [u64]) {
+    for i in 0..list.len() { put(mut out, mut at, list[i].to_f64()) }
+}
+
+priv fn checksum(cells: [f64], n: u64) -> f64 {
+    let a: u64 = 17
+    let b: u64 = 29
+    for i in 0..n {
+        let bits = cells[i].to_bits()
+        a = (a + bits % 1000003 + (bits / 1000003) % 998244353) % 4294967291
+        b = (b * 31 + a) % 4294967291
+    }
+    (b * 65536 + a % 65536).to_f64()
+}
+
+@export("game_save")
+pub fn game_save(g: Game, mut out: [f64]) -> u32 {
+    if out.len() < SAVE_CELLS { return 0 }
+    let b = g.book
+    let at: u64 = 0
+    put(mut out, mut at, SAVE_MARK)
+    let whole: [u64; 20] = [
+        b.version, b.phase, b.grade, b.batches, b.glints, b.mirrors, b.tasted_count, b.postcards, b.parcels, b.mended,
+        b.comet, b.comet_fed, b.duets, b.rides, b.help, b.calm, b.auto, b.recipe.base, 0, 0,
+    ]
+    put_all(mut out, mut at, whole[..])
+    let real: [f64; 9] = [b.rope, b.slack, b.earned, b.played, b.best, b.pace, b.splice, b.haul, 0.0]
+    for i in 0..9 { put(mut out, mut at, real[i]) }
+    put_all(mut out, mut at, b.own[..])
+    put_all(mut out, mut at, b.ranks[..])
+    put_all(mut out, mut at, b.recipe.stripes[..])
+    put_all(mut out, mut at, b.recipe.folds[..])
+    put_all(mut out, mut at, b.seen[..])
+    put_all(mut out, mut at, b.reactions[..])
+    put_all(mut out, mut at, b.tasted[..])
+    put_all(mut out, mut at, b.history[..])
+    put_all(mut out, mut at, b.trials[..])
+    let sum = checksum(out, at)
+    put(mut out, mut at, sum)
+    at.to_u32()
+}
+
+// Read one whole number no greater than `most`.
+priv fn take(cells: [f64], mut at: u64, most: f64, mut good: bool) -> u64 {
+    let v = cells[at]
+    at += 1
+    if !(v >= 0.0) || v > most || v != v.floor() { good = false; return 0 }
+    v.to_u64()
+}
+
+priv fn take_real(cells: [f64], mut at: u64, most: f64, mut good: bool) -> f64 {
+    let v = cells[at]
+    at += 1
+    if !(v >= 0.0) || v > most { good = false; return 0.0 }
+    v
+}
+
+priv fn take_all(cells: [f64], mut at: u64, most: f64, mut good: bool, mut list: [u64]) {
+    for i in 0..list.len() { list[i] = take(cells, mut at, most, mut good) }
+}
+
+/// Open a save. Returns 1, or 0 and leaves the game as it was.
+@export("game_load")
+pub fn game_load(mut g: Game, cells: [f64]) -> u32 {
+    let n = cells.len()
+    if n < 200 || n > SAVE_CELLS || cells[0] != SAVE_MARK { return 0 }
+    if checksum(cells, n - 1) != cells[n - 1] { return 0 }
+    let b = Book {}
+    let good = true
+    let at: u64 = 1
+    let big: f64 = 1.0e15
+    b.version = take(cells, mut at, 1.0, mut good)
+    b.phase = take(cells, mut at, 5.0, mut good)
+    b.grade = take(cells, mut at, 6.0, mut good)
+    b.batches = take(cells, mut at, big, mut good)
+    b.glints = take(cells, mut at, big, mut good)
+    b.mirrors = take(cells, mut at, big, mut good)
+    b.tasted_count = take(cells, mut at, big, mut good)
+    b.postcards = take(cells, mut at, 25.0, mut good)
+    b.parcels = take(cells, mut at, big, mut good)
+    b.mended = take(cells, mut at, big, mut good)
+    b.comet = take(cells, mut at, 2.0, mut good)
+    b.comet_fed = take(cells, mut at, 1000.0, mut good)
+    b.duets = take(cells, mut at, big, mut good)
+    b.rides = take(cells, mut at, big, mut good)
+    b.help = take(cells, mut at, 2.0, mut good)
+    b.calm = take(cells, mut at, 1.0, mut good)
+    b.auto = take(cells, mut at, 1.0, mut good)
+    b.recipe.base = take(cells, mut at, 7.0, mut good)
+    at += 2
+    b.rope = take_real(cells, mut at, HALFWAY, mut good)
+    b.slack = take_real(cells, mut at, 1.0e18, mut good)
+    b.earned = take_real(cells, mut at, 1.0e21, mut good)
+    b.played = take_real(cells, mut at, 1.0e10, mut good)
+    b.best = take_real(cells, mut at, 1.0e21, mut good)
+    b.pace = take_real(cells, mut at, 1.0e18, mut good)
+    b.splice = take_real(cells, mut at, SPLICE_GOAL, mut good)
+    b.haul = take_real(cells, mut at, HAUL_GOAL, mut good)
+    at += 1
+    take_all(cells, mut at, 2.0, mut good, mut b.own[..])
+    take_all(cells, mut at, 99.0, mut good, mut b.ranks[..])
+    take_all(cells, mut at, 99.0, mut good, mut b.recipe.stripes[..])
+    take_all(cells, mut at, 31.0, mut good, mut b.recipe.folds[..])
+    take_all(cells, mut at, 1.0, mut good, mut b.seen[..])
+    take_all(cells, mut at, big, mut good, mut b.reactions[..])
+    take_all(cells, mut at, big, mut good, mut b.tasted[..])
+    take_all(cells, mut at, big, mut good, mut b.history[..])
+    take_all(cells, mut at, 1.0, mut good, mut b.trials[..])
+    if !good || at + 1 != n || b.version != BOOK_VERSION { return 0 }
+    // Things the shelves would never have allowed.
+    for i in 0..ITEMS {
+        if b.own[i] > 0 && grade_of(i) > b.grade { return 0 }
+        if b.own[i] == 2 && rival(i) == EMPTY && i < MASTER_AT { return 0 }
+        if b.own[i] == 1 && rival(i) != EMPTY && b.own[rival(i)] == 1 { return 0 }
+    }
+    if b.phase >= TOGETHER && b.rope < HALFWAY { return 0 }
+    for i in 0..STRIPES { if b.recipe.stripes[i] >= FLAVOURS { b.recipe.stripes[i] = EMPTY } }
+    let fresh = Game {}
+    fresh.book = b
+    // A flavour in the recipe has to be on the shelf.
+    if !fresh.flavour_open(b.recipe.base) { fresh.book.recipe.base = ROSE }
+    for i in 0..STRIPES {
+        let f = b.recipe.stripes[i]
+        if f != EMPTY && !fresh.flavour_open(f) { fresh.book.recipe.stripes[i] = EMPTY }
+    }
+    g = fresh
+    g.hands.timer = 0.25
+    g.scene_wait = 6.0
+    g.job.wait = 30.0
+    g.retune()
+    // Pick up at the last safe place.
+    if b.phase == TURNING { g.book.phase = ALONE }
+    if b.phase == HAULING { g.view = DUET }
+    if b.phase == RIDING { g.book.phase = HAULING; g.book.haul = HAUL_GOAL; g.view = DUET }
+    1
+}
+
+test "a save comes back the same" {
+    let g = Game {}
+    game_new(mut g)
+    g.book.grade = 3
+    g.hang(1234567.0)
+    g.book.own[JAR_MINT] = 1
+    g.book.own[SLOW_HANDS] = 1
+    g.book.own[QUICK_HANDS] = 2
+    g.book.recipe.stripes[0] = MINT
+    g.book.seen[4] = 1
+    let cells: [f64; 281] = [0.0; 281]
+    let n = game_save(g, mut cells[..]).to_u64()
+    assert n > 200 && n <= SAVE_CELLS
+    let back = Game {}
+    game_new(mut back)
+    assert game_load(mut back, cells[0..n]) == 1
+    assert back.book.slack == 1234567.0 && back.book.grade == 3
+    assert back.has(JAR_MINT) && back.has(SLOW_HANDS) && !back.has(QUICK_HANDS)
+    assert back.book.recipe.stripes[0] == MINT && back.book.seen[4] == 1
+}
+
+test "damaged saves are refused and change nothing" {
+    let g = Game {}
+    game_new(mut g)
+    g.hang(500.0)
+    let cells: [f64; 281] = [0.0; 281]
+    let n = game_save(g, mut cells[..]).to_u64()
+    for i in 0..n {
+        let old = cells[i]
+        cells[i] = old + 1.0
+        assert game_load(mut g, cells[0..n]) == 0
+        cells[i] = 0.0 / 0.0
+        assert game_load(mut g, cells[0..n]) == 0
+        cells[i] = old
+    }
+    assert game_load(mut g, cells[0..(n - 1)]) == 0
+    assert game_load(mut g, cells[0..3]) == 0
+    assert g.book.slack == 500.0
+    // A well-formed save with an impossible shelf.
+    g.book.own[ORCHESTRA] = 1
+    let m = game_save(g, mut cells[..]).to_u64()
+    assert game_load(mut g, cells[0..m]) == 0
+}

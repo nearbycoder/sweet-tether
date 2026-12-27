@@ -1,0 +1,431 @@
+namespace sim
+
+// The verb: pull the free end away from the hook, then throw it back over.
+
+pub const FULL_X: f64 = -1.45
+pub const FULL_Y: f64 = 0.98
+pub const REST_X: f64 = 0.33
+pub const REST_Y: f64 = 0.96
+pub const GLINT_RUN: f64 = 0.56
+pub const GRAVITY: f64 = 3.4
+pub const SHORT: f64 = 0.62
+pub const HEAVE_FOLDS: u64 = 5
+
+// Bits of the `held` argument to game_step.
+pub const HOLD_GRAB: u64 = 1
+pub const HOLD_PULL: u64 = 2
+pub const PRESS_FOLD: u64 = 4
+pub const PRESS_SNAP: u64 = 8
+
+priv fn from_hook(x: f64, y: f64) -> f64 {
+    let dx = x - HOOK_X
+    let dy = y - HOOK_Y
+    (dx * dx + dy * dy).sqrt()
+}
+
+/// Outside, and in the last pull of all, a throw is a heave and folds nothing.
+pub fn Game.heaving(g: Game) -> bool { g.view == OUTSIDE || g.book.phase == HAULING }
+
+/// Taffy shines between too cold and too hot.
+pub fn Game.glossy(g: Game) -> bool { g.skein.heat > g.tune.cold && g.skein.heat < 0.76 }
+
+/// Keep a point inside Odile's reach and on her side of the hook.
+priv fn in_reach(mut x: f64, mut y: f64, reach: f64) {
+    x = lower(x, HOOK_X - 0.12)
+    y = limit(y, 0.36, 2.1)
+    let d = from_hook(x, y)
+    if d > reach {
+        x = HOOK_X + (x - HOOK_X) * reach / d
+        y = HOOK_Y + (y - HOOK_Y) * reach / d
+    }
+}
+
+/// The player moved the free end by this much, in metres.
+@export("game_drag")
+pub fn game_drag(mut g: Game, dx: f64, dy: f64) {
+    if g.hands.mode != PULLING || !(dx.abs() < 10.0) || !(dy.abs() < 10.0) { return }
+    let x = g.hands.aim_x + dx
+    let y = g.hands.aim_y + dy
+    in_reach(mut x, mut y, g.tune.reach)
+    g.hands.aim_x = x
+    g.hands.aim_y = y
+}
+
+pub fn Game.begin_batch(mut g: Game) {
+    let streak = g.hands.streak
+    g.hands = Hands { streak, x: REST_X, y: REST_Y, aim_x: REST_X, aim_y: REST_Y, mode: PULLING, reach: g.tune.reach }
+    g.skein = Skein {}
+    g.skein.lay(REST_X, REST_Y)
+    g.skein.live = 0.02
+    g.skein.volume *= g.tune.volume
+    g.skein.heat = g.tune.start_heat
+    if g.trial == 4 { g.skein.heat = 0.2 }
+    g.slice.begin(g.book.recipe.base)
+    let start = g.tune.start_folds + g.starter
+    g.starter = 0
+    if g.trial != NO_TRIAL { start = 0 }
+    for n in 1..(lesser(start, g.tune.cap - 1) + 1) {
+        g.skein.folds = n
+        g.slice.fold()
+        g.stripe_in(n, false)
+        g.hands.evenness += 1.0
+    }
+    if g.heaving() { g.skein.folds = HEAVE_FOLDS }
+    g.season()
+    g.tell(SIG_ARRIVE, g.skein.folds.to_f64(), HOOK_X, HOOK_Y)
+}
+
+/// Which arrival of the glint is nearest, counting from 0, and how far off it is.
+priv fn nearest_glint(g: Game) -> (u64, f64) {
+    let t = g.hands.glint - GLINT_RUN
+    let every = g.tune.glint_every
+    if g.trial == 8 { every = 2.4 }
+    let n = upper(0.0, (t / every + 0.5).floor())
+    (n.to_u64(), (t - n * every).abs())
+}
+
+/// Would a throw now land on the glint?
+pub fn Game.on_glint(g: Game) -> bool {
+    if g.hands.glint <= 0.0 || !g.glossy() { return false }
+    nearest_glint(g).1 < g.window()
+}
+
+pub fn Game.window(g: Game) -> f64 {
+    let w = g.tune.window * (1.0 + 0.4 * g.slice.taste(VANILLA))
+    if g.view == DUET && g.has(FEEL_FOR_IT) { w *= 1.4 }
+    w
+}
+
+/// In the duet Bea's glint comes the other way. They meet on every second arrival.
+pub fn Game.on_meeting(g: Game) -> bool {
+    if g.view != DUET || !g.on_glint() { return false }
+    nearest_glint(g).0 % 2 == 1
+}
+
+priv fn begin_swing(mut g: Game) {
+    let perfect = g.on_glint()
+    let arrival = nearest_glint(g).0
+    let meeting = g.on_meeting()
+    let outside = g.heaving()
+    g.hands.last_perfect = if perfect { 1 } else { 0 }
+    g.hands.loops = if outside { 1 } else { g.tune.loops }
+    g.hands.met = 0
+    if perfect {
+        g.hands.clean += 1
+        g.hands.streak += 1
+        g.book.glints += 1
+        let worth: f64 = 1.0
+        if g.has(PEARL_DUST) && g.skein.folds >= 8 { worth = 1.5 }
+        if g.has(HELD_BREATH) && arrival >= 1 { worth *= 2.5 }
+        g.hands.shine += worth
+        if g.has(DOUBLE_THROW) && g.hands.streak % 3 == 0 { g.hands.loops += 1 }
+        if g.slice.age[LEMON] > 0 && g.hands.clean % 4 == 0 { g.hands.loops += 1 }
+        if arrival >= 1 { g.trial_waits += 1 }
+        if g.has(GOLDEN_THREAD) && g.hands.streak % 10 == 0 {
+            g.gold = 1
+            g.tell(SIG_GOLD, 0.0, g.hands.x, g.hands.y)
+        }
+        if g.has(WEIGHTLESS_WRISTS) { g.skein.heat = mix(g.skein.heat, 0.55, 0.8) }
+        g.spin = lower(g.spin + g.tune.spin_gain, g.tune.spin_cap)
+        if meeting {
+            g.hands.met = 1
+            g.hands.meetings += 1
+            g.book.duets += 1
+            if g.has(HOLD_THE_AWNING) && arrival >= 3 { g.hands.awning = 1 }
+            g.meet_row += 1
+            g.tell(SIG_DUET, g.hands.meetings.to_f64(), g.hands.x, g.hands.y)
+        } else { g.meet_row = 0 }
+        g.tell(SIG_PERFECT, g.hands.streak.to_f64(), g.hands.x, g.hands.y)
+    } else {
+        // Honey holds a streak together once; a feather wrist keeps half.
+        if g.slice.age[HONEY] > 0 && g.hands.clean > 0 { g.hands.streak = g.hands.streak }
+        else if g.has(FEATHER_WRIST) { g.hands.streak /= 2 }
+        else { g.hands.streak = 0 }
+        g.meet_row = 0
+        g.tell(SIG_MISS, 0.0, g.hands.x, g.hands.y)
+    }
+    // Hard Ball sugar: every third throw goes round twice.
+    if !outside && g.book.grade >= 3 && g.hands.throws % 3 == 2 { g.hands.loops += 1 }
+    g.hands.throws += 1
+    g.hands.evenness += g.hands.peak * g.hands.loops.to_f64()
+    if g.has(IN_STEP) && g.tune.arms > 0 && !outside { g.arm_owed += 1.0 }
+    if g.has(DADS_RHYTHM) || g.has(ORCHESTRA) { g.retune() }
+    g.hands.mode = SWINGING
+    g.hands.timer = 0.0
+    g.hands.from_x = g.hands.x
+    g.hands.from_y = g.hands.y
+    g.tell(SIG_SWING, g.skein.folds.to_f64(), g.hands.x, g.hands.y)
+}
+
+/// Metres of taffy in the hands right now: every strand, laid end to end.
+pub fn Game.batch_length(g: Game) -> f64 {
+    if g.skein.folds == 0 { return 0.0 }
+    let h = g.hands
+    let t = g.tune
+    let even = unit(h.evenness / g.skein.folds.to_f64())
+    let v: f64 = doublings(g.skein.folds) * t.reach * t.length * mix(0.5, 1.0, even)
+    v *= 1.0 + t.shine * h.shine
+    v *= 1.0 + t.streak_gain * lesser(h.streak, t.streak_cap).to_f64()
+    v *= 1.0 + 0.15 * h.breaths.to_f64()
+    v *= g.stripe_value()
+    if g.is_mirror() && g.has(MIRROR_GLOSS) { v *= 2.0 }
+    if g.gold == 1 { v *= 3.0 }
+    if h.cracks > 0 && g.has(SUGAR_GLASS) { v *= 2.0 }
+    if g.has(MARBLING) && g.last_key != 0 && g.last_key != recipe_key(g.book.recipe) + 1 { v *= 1.6 }
+    if g.has(TASTE_MEMORY) && !g.tasted() { v *= 4.0 }
+    if g.has(EVERLASTING) { v *= 1.0 + 0.08 * lesser(g.lasting, 30).to_f64() }
+    if g.has(SUN_SAIL) && !g.shadow() { v *= 1.5 }
+    if g.has(SHADE_CLOTH) && (g.shadow() || g.book.phase != ALONE) { v *= 2.0 }
+    if g.has(CLUTCH) { v *= 1.0 + 1.5 * g.spin }
+    if g.has(GRAND_FINALE) && g.tune.arms > 0 && g.book.batches % 10 == 9 { v *= 5.0 }
+    if g.boost > 0.0 { v *= 1.5 }
+    if g.book.comet == COMET_FRIEND && g.book.batches % g.comet_every() == 0 { v *= if g.has(COMET_BISCUITS) { 6.0 } else { 3.0 } }
+    if g.job.kind == JOB_FRAY { v *= 0.8 }
+    if g.view == DUET { v *= g.duet_value() }
+    v
+}
+
+/// Every throw so far was on the glint.
+pub fn Game.is_mirror(g: Game) -> bool { g.hands.throws >= 2 && g.hands.clean == g.hands.throws }
+
+pub fn Game.tasted(g: Game) -> bool {
+    let key = recipe_key(g.book.recipe) + 1
+    for i in 0..32 { if g.book.tasted[i] == key { return true } }
+    false
+}
+
+pub fn Game.snap(mut g: Game) {
+    if g.trial != NO_TRIAL { g.judge() }
+    let made = if g.trial == NO_TRIAL { g.batch_length() } else { 0.0 }
+    let mirror = g.is_mirror()
+    let key = recipe_key(g.book.recipe) + 1
+    if g.trial == NO_TRIAL {
+        for r in 0..REACTIONS {
+            if g.slice.reaction(r) > 0.0 {
+                if g.book.reactions[r] == 0 { g.tell(SIG_REACT, r.to_f64(), HOOK_X, HOOK_Y) }
+                g.book.reactions[r] += 1
+            }
+        }
+        g.lasting = if g.last_key == key { g.lasting + 1 } else { 0 }
+        if !g.tasted() {
+            g.book.tasted[g.book.tasted_count % 32] = key
+            g.book.tasted_count += 1
+        }
+        g.last_key = key
+        g.feed_comet()
+        g.hang(made)
+        if g.view == DUET { g.lay_in(made) }
+        g.book.batches += 1
+        g.book.best = upper(g.book.best, made)
+        // The hooks copy your pace, and forgive a bad batch slowly.
+        let pace = made / upper(1.5, g.work_time)
+        g.book.pace = upper(g.book.pace * 0.94, pace)
+        if mirror {
+            g.book.mirrors += 1
+            if g.has(ENCORE) { g.starter = 2 }
+            if g.has(STEAM_WHISTLE) && g.tune.arms > 0 {
+                g.arm_owed += 10.0
+                g.tell(SIG_WHISTLE, 0.0, HOOK_X, HOOK_Y)
+            }
+            g.tell(SIG_MIRROR, made, HOOK_X, HOOK_Y)
+        }
+        if g.has(CLUTCH) { g.spin = 0.0 }
+        if g.has(NIGHT_MAIL) && g.book.batches % 12 == 0 { g.finish_job(JOB_CANISTER) }
+    }
+    g.gold = 0
+    g.work_time = 0.0
+    g.last_batch = made
+    g.flying = g.skein
+    g.fly_time = 0.0
+    g.skein.live = 0.0
+    g.hands.mode = WAITING
+    g.hands.timer = 0.30
+    g.tell(SIG_SNAP, made, HOOK_X, HOOK_Y)
+}
+
+priv fn pull(mut g: Game, held: u64, dt: f64) {
+    let grabbed = held & (HOLD_GRAB | HOLD_PULL) != 0
+    if grabbed && g.hands.held == 0 { g.tell(SIG_GRAB, 0.0, g.hands.x, g.hands.y) }
+    let reach = g.tune.reach
+    let heavy = 1.0 - 0.22 * unit(g.slice.taste(LIQUORICE))
+    if held & HOLD_PULL != 0 {
+        // Keys and sticks draw the end along a comfortable line.
+        let far = (reach - 0.02) / 2.44
+        let dx = HOOK_X + (FULL_X - HOOK_X) * far - g.hands.aim_x
+        let dy = HOOK_Y + (FULL_Y - HOOK_Y) * far - g.hands.aim_y
+        let d = (dx * dx + dy * dy).sqrt()
+        let go = lower(d, 3.1 * g.tune.pull * heavy * dt)
+        if d > 0.0001 {
+            g.hands.aim_x += dx / d * go
+            g.hands.aim_y += dy / d * go
+        }
+    }
+    let heat = g.skein.heat
+    // Cold taffy fights back; hot taffy comes away too easily.
+    let rate = mix(5.0, 14.0, ease(g.tune.cold - 0.2, g.tune.cold + 0.12, heat)) * mix(1.0, g.tune.pull, 0.7) * heavy
+    let ox = g.hands.x
+    let oy = g.hands.y
+    g.hands.x = toward(ox, g.hands.aim_x, rate, dt)
+    g.hands.y = toward(oy, g.hands.aim_y, rate, dt)
+    let now = from_hook(g.hands.x, g.hands.y)
+    let speed = (now - from_hook(ox, oy)) / dt
+    g.hands.speed = toward(g.hands.speed, speed, 20.0, dt)
+    let whole = reach - SHORT - 0.04
+    g.hands.stretch = unit((now - SHORT) / whole)
+    g.hands.peak = upper(g.hands.peak, g.hands.stretch)
+    // Pulling works the heat out. Hanging under the lamp brings it to a shine.
+    let cooling = g.tune.cooling * (1.0 - 0.5 * unit(g.slice.taste(CHILLI)))
+    if speed > 0.2 { g.skein.heat -= 0.020 * cooling * dt * speed }
+    let resting = g.hands.stretch < 0.35
+    let lamp = if resting { 0.10 * g.tune.lamp } else { 0.012 }
+    if heat < 0.52 { g.skein.heat += lamp * dt }
+    else if resting { g.skein.heat -= 0.055 * g.tune.lamp * upper(0.2, cooling) * dt }
+    else { g.skein.heat -= 0.02 * cooling * dt }
+    // Flow: the taffy takes on the length it is pulled to.
+    let want = now * (1.0 + slackness(heat))
+    let flow = if want > g.skein.rest { mix(7.0, 26.0, unit(heat * 1.4)) } else { mix(1.2, 3.2, unit(heat)) }
+    g.skein.rest = toward(g.skein.rest, want, flow, dt)
+    if heat < g.tune.crack && speed > 2.4 && g.hands.cracked == 0 && g.hands.stretch > 0.25 && !g.heaving() {
+        g.hands.cracked = 1
+        g.hands.cracks += 1
+        if g.book.grade >= 4 && g.hands.cracks == 1 && g.trial == NO_TRIAL {
+            // Soft Crack sugar splits cleanly: every strand becomes two.
+            g.skein.folds += 1
+            g.slice.fold()
+            g.hands.evenness += 1.0
+        } else if g.book.grade < 4 {
+            g.hands.evenness -= 0.2
+        }
+        g.tell(SIG_CRACK, 0.0, mix(HOOK_X, g.hands.x, 0.5), mix(HOOK_Y, g.hands.y, 0.5))
+    }
+    if g.hands.stretch > 0.93 {
+        if g.hands.glint == 0.0 { g.tell(SIG_FULL, 0.0, g.hands.x, g.hands.y) }
+        let before = nearest_glint(g).0
+        g.hands.glint += dt
+        // A glint let go by, on purpose, is a breath.
+        if g.has(STEADY_BREATH) && g.glossy() && nearest_glint(g).0 > before && g.hands.breaths < 3 {
+            g.hands.breaths += 1
+            g.tell(SIG_BREATH, g.hands.breaths.to_f64(), g.hands.x, g.hands.y)
+        }
+    }
+    // Three ways to throw: reverse the pull, let go, or press the button.
+    let asked = unit((from_hook(g.hands.aim_x, g.hands.aim_y) - SHORT) / whole)
+    let reversed = g.hands.peak > 0.55 && asked < g.hands.peak - 0.34 && held & HOLD_GRAB != 0
+    let let_go = g.hands.held != 0 && !grabbed && g.hands.peak > 0.5
+    let pressed = held & PRESS_FOLD != 0 && g.hands.peak > 0.4
+    // Or a patient hook, or helping hands, make the throw at the right moment.
+    let wait = GLINT_RUN
+    if g.has(HELD_BREATH) || g.view == DUET { wait += g.tune.glint_every }
+    let itself = (g.has(PATIENT_HOOK) || g.book.auto == 1) && grabbed && g.hands.glint >= wait
+    g.hands.held = if grabbed { 1 } else { 0 }
+    if itself && !reversed && !let_go && !pressed {
+        let before = g.hands.shine
+        begin_swing(mut g)
+        if g.book.auto == 0 { g.hands.shine = mix(before, g.hands.shine, 0.5) }
+    } else if reversed || let_go || pressed {
+        begin_swing(mut g)
+    } else if held & PRESS_SNAP != 0 && g.skein.folds > 0 && !g.heaving() {
+        g.snap()
+    }
+}
+
+priv fn swing(mut g: Game, held: u64, dt: f64) {
+    g.hands.timer += dt
+    let t = unit(g.hands.timer / g.tune.swing)
+    let e = t * t * (3.0 - 2.0 * t)
+    // An arc from the hands, up and over the tip of the hook.
+    let top = HOOK_Y + 0.85
+    let mx = mix(g.hands.from_x, HOOK_X, 0.62)
+    let k = 1.0 - e
+    g.hands.x = k * k * g.hands.from_x + 2.0 * k * e * mx + e * e * HOOK_X
+    g.hands.y = k * k * g.hands.from_y + 2.0 * k * e * top + e * e * HOOK_Y
+    // The taffy recoils, so that the belly swings up under the hook.
+    g.skein.rest = toward(g.skein.rest, 1.72, 6.0 * 0.4 / g.tune.swing, dt)
+    let ripe = !g.heaving() && g.skein.folds >= g.tune.cap
+    // Hard Crack sugar: past ripe, a throw on the glint folds again.
+    if ripe && g.book.grade >= 5 && g.hands.last_perfect == 1 && g.hands.over < 3 && g.trial == NO_TRIAL { ripe = false }
+    if ripe && t > 0.72 {
+        g.snap()
+        return
+    }
+    if t < 1.0 { return }
+    let was_ripe = g.skein.folds >= g.tune.cap
+    let before = g.skein.folds
+    g.skein.regrip()
+    if g.heaving() {
+        g.skein.folds = HEAVE_FOLDS
+        g.heave(g.hands.last_perfect == 1)
+    } else {
+        let loops = g.hands.loops
+        if was_ripe { loops = 1; g.hands.over += 1 }
+        for n in 0..loops {
+            if n > 0 && before + n >= g.tune.cap { break }
+            g.skein.folds = before + n + 1
+            g.slice.fold()
+            g.stripe_in(g.skein.folds, true)
+        }
+        g.skein.heat -= 0.075 * g.tune.cooling * (1.0 - 0.5 * unit(g.slice.taste(CHILLI)))
+        g.season()
+        g.tell(SIG_FOLD, g.skein.folds.to_f64(), HOOK_X, HOOK_Y)
+        if g.skein.folds >= g.tune.cap { g.tell(SIG_RIPE, g.hands.over.to_f64(), HOOK_X, HOOK_Y) }
+    }
+    let last = NODES - 1
+    g.hands.x = g.skein.x[last]
+    g.hands.y = g.skein.y[last]
+    g.hands.aim_x = lower(g.hands.x, HOOK_X - 0.12)
+    g.hands.aim_y = g.hands.y
+    // Springy sugar throws itself back out to meet you.
+    if g.hands.last_perfect == 1 && g.book.grade >= 1 && !g.heaving() {
+        let out = if g.has(FOLLOW_THROUGH) || (g.view == DUET && g.has(ANSWERING_PULL)) { 0.55 } else { 0.28 }
+        g.hands.aim_x = mix(g.hands.aim_x, FULL_X, out)
+        g.hands.aim_y = mix(g.hands.aim_y, FULL_Y, out)
+    }
+    g.hands.mode = PULLING
+    g.hands.peak = 0.0
+    g.hands.stretch = 0.0
+    g.hands.glint = 0.0
+    g.hands.cracked = 0
+    g.hands.held = if held & (HOLD_GRAB | HOLD_PULL) != 0 { 1 } else { 0 }
+}
+
+priv fn fly(mut g: Game, dt: f64) {
+    if g.fly_time > 1.4 {
+        g.flying.live = 0.0
+        return
+    }
+    g.fly_time += dt
+    let t = unit(g.fly_time / 0.5)
+    let e = t * t
+    let last = NODES - 1
+    let x = g.flying.x[last]
+    let y = g.flying.y[last]
+    // The leading end is reeled through the door and the rest whips after it.
+    x = mix(x, DOOR_X + 0.5, unit(e * 9.0 * dt + 3.0 * dt))
+    y = mix(y, DOOR_Y, unit(8.0 * dt))
+    g.flying.rest = mix(g.flying.rest, 0.5, unit(2.2 * dt))
+    g.flying.flow(dt, false, 0.0, 0.0, true, x, y, GRAVITY * 0.3)
+    g.flying.live = 1.0 - ease(0.55, 1.1, g.fly_time)
+}
+
+/// One tick of the hands and the taffy they hold.
+pub fn Game.work(mut g: Game, held: u64, dt: f64) {
+    // Time spent looking at the shelves is not held against your pace.
+    if held & 3 != 0 || g.hands.mode == SWINGING { g.idle = 0.0 } else { g.idle += dt }
+    if g.idle < 1.2 && !g.heaving() { g.work_time += dt }
+    if g.hands.mode == WAITING {
+        g.hands.timer -= dt
+        if g.hands.timer <= 0.0 { g.begin_batch() }
+    } else if g.hands.mode == PULLING {
+        pull(mut g, held, dt)
+    } else {
+        swing(mut g, held, dt)
+    }
+    if g.skein.live > 0.0 && g.hands.mode != WAITING {
+        g.skein.live = toward(g.skein.live, 1.0, 9.0, dt)
+        g.skein.twist = toward(g.skein.twist, 0.9 + 0.55 * lower(g.skein.folds.to_f64(), 6.0), 2.5, dt)
+        let hx = g.hands.x
+        let hy = g.hands.y
+        g.skein.flow(dt, true, HOOK_X, HOOK_Y, true, hx, hy, GRAVITY)
+    }
+    fly(mut g, dt)
+}
