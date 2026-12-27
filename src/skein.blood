@@ -14,7 +14,7 @@ namespace sim
 pub const NODES: u64 = 36
 pub const CAP_RINGS: u64 = 7
 pub const RINGS: u64 = 43
-pub const SIDES: u64 = 34
+pub const SIDES: u64 = 52
 pub const SKIN_STRIDE: u64 = 12
 pub const HOOK_X: f64 = 0.95
 pub const HOOK_Y: f64 = 1.42
@@ -39,7 +39,7 @@ pub struct Skein {
     wz: [f64; 36] = [0.0; 36]
     // The length the taffy would like to be. It flows to follow a pull.
     rest: f64 = 0.7
-    volume: f64 = 0.066
+    volume: f64 = 0.100
     twist: f64 = 0.0
     heat: f64 = 0.8
     folds: u64 = 0
@@ -200,7 +200,7 @@ pub fn Skein.skin(s: Skein, mut out: [f32]) -> u64 {
     let deep = (half_area / PI).sqrt()
     // Few strands stand apart in ridges; many melt together into a flat satin.
     let ridges = doublings(lesser(s.folds, 4)) * 0.5
-    let ridge_depth = if s.folds == 0 { 0.0 } else { 0.40 * (-(s.folds.to_f64() - 1.0) * 0.30).exp() }
+    let ridge_depth = if s.folds == 0 { 0.0 } else { 0.62 * (-(s.folds.to_f64() - 1.0) * 0.42).exp() }
     let flat = 1.0 + 0.24 * ease(0.0, 5.0, s.folds.to_f64())
     let wide = deep * flat
     let thin = deep / flat
@@ -227,7 +227,7 @@ pub fn Skein.skin(s: Skein, mut out: [f32]) -> u64 {
             let nx = by * tz - bz * ty
             let ny = bz * tx - bx * tz
             let nz = bx * ty - by * tx
-            let open = mix(PRONG + wide * 0.52, wide * 0.86 * girth(u), ease(0.0, 0.2, u))
+            let open = mix(PRONG + wide * 0.52, wide * mix(1.26, 0.90, ease(1.0, 5.0, s.folds.to_f64())) * girth(u), ease(0.0, 0.2, u))
             let at = ring * 3
             if ring < CAP_RINGS {
                 // Around the far side of the prong, where the two legs are one.

@@ -150,6 +150,11 @@ export class Workshop {
           vec3 L=directionalLights[0].direction; float w=dot(normal,L);
           reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.32,.20)*directionalLights[0].color*.09*smoothstep(-.55,.15,w)*(1.-smoothstep(.0,.6,w))*ao;
           #endif
+          #if CRAFT==2 || CRAFT==3 || CRAFT==0
+          // A soft light on faces, from beside whoever is watching.
+          float soft=clamp(dot(normal,normalize(vec3(.30,.42,.86)))*.75+.25,0.,1.);
+          reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.86,.72)*soft*soft*mix(ao,1.,.4)*FACE_LIGHT;
+          #endif
           #if CRAFT==3 && NUM_DIR_LIGHTS>0
           vec3 H=normalize(V+directionalLights[0].direction); float th=dot(normalize(craftT+normal*(f-.5)*.7),H);
           float th2=dot(normalize(craftT+normal*((f-.5)*.7+.16)),H);
@@ -161,7 +166,7 @@ export class Workshop {
       if (more?.fragment) s.fragmentShader = more.fragment(s.fragmentShader)
       if (more?.vertex) s.vertexShader = more.vertex(s.vertexShader)
     }
-    m.defines.CRAFT_BUMP = '1.0'
+    m.defines.CRAFT_BUMP = '1.0'; m.defines.FACE_LIGHT = id === 2 ? '1.15' : '.18'
     if (m.name === 'skirt') { m.defines.CRAFT_STRIPES = ''; m.defines.CRAFT_UV = ''; m.defines.USE_UV = ''; m.customProgramCacheKey = () => 'skirt' }
     if (id === 3) { m.defines.CRAFT_UV = ''; m.defines.USE_UV = '' }
     return m

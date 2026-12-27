@@ -61,7 +61,7 @@ export class View {
     const w = Math.max(80, innerWidth - this.free.left - this.free.right), h = Math.max(80, innerHeight - this.free.top - this.free.bottom), tall = w / h < .95
     const far = this.s.tune.arms > 2 ? .35 : 0, long = this.s.tune.reach - 2.5
     return {
-      inside: { fov: tall ? 40 : 31, aim: [(tall ? -.33 : -.22) - long * .7, tall ? 1.42 : 1.24 + far * .3, 0], from: [tall ? .10 : .03, tall ? .09 : .05, 1], wide: (tall ? 3.85 : 4.5) + long * 2.4, high: tall ? 3.1 : 2.95 + far },
+      inside: { fov: tall ? 38 : 30, aim: [(tall ? -.36 : -.24) - long * .7, tall ? 1.22 : 1.20 + far * .25, 0], from: [tall ? .10 : .03, tall ? .13 : .06, 1], wide: (tall ? 3.34 : 4.2) + long * 1.9, high: tall ? 2.6 : 2.62 + far * .8 },
       ...this.places?.shots(tall),
     }
   }

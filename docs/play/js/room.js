@@ -41,7 +41,7 @@ const mirrorPatch = (workshop, mirror, kind) => ({
         vec2 q=vMirror.xy/vMirror.w*.5+.5;
         vec2 bend=(vec2(tri(1.7).r,tri(1.1).g)-.5)*MIRROR_WARP; q+=bend;
         // Brushed steel smears a reflection toward you.
-        float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5;
+        float j=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5)-.5)*MIRROR_JITTER;
         vec3 sum=vec3(0.); float w=0.; float rough=clamp(roughnessFactor*2.2,.25,1.6);
         for(int i=-4;i<=4;i++){ float a=(float(i)+j)*.25; float k=exp(-a*a*2.2); vec2 o=vec2(sin(float(i)*2.4)*.22,a)*MIRROR_BLUR*rough; sum+=min(texture2D(tMirror,q+o).rgb,vec3(6.))*k; w+=k; }
         float fres=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),4.);
@@ -56,7 +56,7 @@ export class Room {
     const scene = stage.scene, parts = this.parts = {}
     for (const c of [...glb.children]) parts[c.name] = c
     scene.environment = environment(stage.renderer)
-    scene.environmentIntensity = .62
+    scene.environmentIntensity = .50
     scene.background = new T.Color(.0035, .004, .0075)
 
     // Special cases first, then dress the rest by name.
@@ -73,8 +73,8 @@ export class Room {
         float g2=texture2D(tNoise,vW.xz*.9+vec2(.012,-.008)).r-texture2D(tNoise,vW.xz*.9).r+(texture2D(tNoise,vW.xz*.21+vec2(.02,-.012)).b-texture2D(tNoise,vW.xz*.21).b)*1.6;
         diffuseColor.rgb*=(.45+.75*g)*(1.+g2*2.6);`)
     }
-    this.bulb = workshop.cache.bulb = new T.MeshBasicMaterial({ color: new T.Color(9, 6.2, 3.4) })
-    this.glow = workshop.cache.glow = new T.MeshBasicMaterial({ color: new T.Color(3.4, 2.7, 1.7) })
+    this.bulb = workshop.cache.bulb = new T.MeshBasicMaterial({ color: new T.Color(5.2, 3.5, 1.9) })
+    this.glow = workshop.cache.glow = new T.MeshBasicMaterial({ color: new T.Color(2.2, 1.75, 1.1) })
     this.syrup = workshop.cache.syrup = new T.MeshPhysicalMaterial({ color: '#c9531a', roughness: .12, clearcoat: 1, emissive: '#ff6a1c', emissiveIntensity: .7 })
     workshop.get('sugar'); workshop.cache.sugar.roughness = .8
     workshop.dress(glb)
@@ -84,27 +84,28 @@ export class Room {
     parts.lamps.traverse(o => { o.castShadow = false })
 
     // Floor and table are mirrors.
-    const floorMat = workshop.get('steel', { color: '#6e6c74', roughness: .46 }, 'floor')
-    floorMat.defines.MIRROR_BASE = '.17'; floorMat.defines.MIRROR_EDGE = '.62'; floorMat.defines.MIRROR_BLUR = '.045'; floorMat.defines.MIRROR_WARP = '.010'
+    const floorMat = workshop.get('steel', { color: '#5d5a63', roughness: .52 }, 'floor')
+    floorMat.defines.MIRROR_JITTER = '.35'; floorMat.defines.MIRROR_BASE = '.10'; floorMat.defines.MIRROR_EDGE = '.40'; floorMat.defines.MIRROR_BLUR = '.085'; floorMat.defines.MIRROR_WARP = '.003'
     const fp = mirrorPatch(workshop, stage.mirrors[0], 'floor')
     const plates = fp.fragment
-    fp.fragment = f => plates(f).replace('vec4 n1=tri(1.7), n2=tri(7.);', `vec4 n1=tri(.9), n2=tri(6.);
+    fp.fragment = f => plates(f).replace('vec4 n1=tri(1.7), n2=tri(7.);', `vec4 n1=mix(vec4(.5),tri(.9),.30), n2=mix(vec4(.5),tri(6.),.5);
       { vec2 g=vec2(atan(vObj.x,vObj.z)*8./3.14159*.5*2.,length(vObj.xz)); 
         float seam=min(abs(g.y-2.78),abs(g.y-4.7)); float line=smoothstep(.010,.003,seam);
         diffuseColor.rgb*=1.-.55*line; 
         // Icing sugar has settled near the hook, scuffed thin by boots.
         vec2 fc=vObj.xz-vec2(-.25,.75); float fall=exp(-dot(fc*vec2(.75,1.),fc*vec2(.75,1.))*.55);
-        craftSugar=smoothstep(.45,1.05,fall*.75+n2.r*.42+(n1.b-.5)*.5)*.62; }`)
+        craftSugar=smoothstep(.1,1.,fall)*.34; }`)
       .replace('float craftH;', 'float craftSugar=0.; float craftH;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-craftSugar; roughnessFactor=mix(roughnessFactor,.95,craftSugar); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.80,.76),craftSugar*.55);')
       .replace('*craftAO;', '*craftAO*(1.-craftSugar);')
     workshop.patch(floorMat, 5, fp)
     const floor = this.floor = new T.Mesh(new T.CircleGeometry(6.4, 96), floorMat)
-    const fg = floor.geometry; fg.rotateX(-Math.PI / 2); fg.setAttribute('color', new T.BufferAttribute(new Float32Array(fg.attributes.position.count * 4).fill(1), 4))
+    const fg = floor.geometry; fg.rotateX(-Math.PI / 2); for (let i = 0, q = fg.attributes.position; i < q.count; i++) if (q.getZ(i) > 0) q.setZ(i, q.getZ(i) * 2.2)
+    fg.computeBoundingSphere(); fg.setAttribute('color', new T.BufferAttribute(new Float32Array(fg.attributes.position.count * 4).fill(1), 4))
     floor.position.set(0, 0, -.6); floor.receiveShadow = true
     scene.add(floor)
     const tableMat = workshop.get('steel', { color: '#b9bcc4', roughness: .26 }, 'tabletop')
-    Object.assign(tableMat.defines, { MIRROR_BASE: '.42', MIRROR_EDGE: '.88', MIRROR_BLUR: '.022', MIRROR_WARP: '.004', MIRROR_TOP: '' })
+    Object.assign(tableMat.defines, { MIRROR_JITTER: '1.', MIRROR_BASE: '.42', MIRROR_EDGE: '.88', MIRROR_BLUR: '.022', MIRROR_WARP: '.004', MIRROR_TOP: '' })
     workshop.patch(tableMat, 5, mirrorPatch(workshop, stage.mirrors[1], 'table'))
     parts.table.traverse(o => { if (o.isMesh && o.material.name === 'steel') o.material = tableMat })
 

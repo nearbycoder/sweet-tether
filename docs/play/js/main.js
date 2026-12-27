@@ -8,7 +8,7 @@ import { LINES, SCENES, SPEAKERS } from './script.js'
 import { credits } from './credits.js'
 
 const $ = s => document.querySelector(s), KEY = 'sweet-tether', reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-const DEFAULTS = { music: .7, effects: .8, voice: 1, muted: false, captions: true, toggle: false, help: 0, calm: false, auto: false, quality: 'auto', still: reduce, noflash: false, contrast: matchMedia('(prefers-contrast: more)').matches }
+const DEFAULTS = { music: .7, effects: .8, voice: 1, muted: false, captions: true, toggle: false, help: 0, calm: false, auto: false, quality: 'auto', still: reduce, noflash: false, contrast: matchMedia('(prefers-contrast: more)').matches, pin: false }
 
 class Radio {
   constructor(app) { this.app = app; this.queue = []; this.live = false }
@@ -57,7 +57,7 @@ const app = window.sweetTether = {
     this.seen = 0; this.fresh(); this.save(); return true
   },
   reset() { this.wasm.game_new(this.game); this.seen = 0; this.fresh(); this.save() },
-  fresh() { this.seen = this.s.signal_count; this.ui.key = ''; this.ui.shelf = 'hands'; this.help(); this.view.placed = false; this.ui.measure(); $('#credits').hidden = true },
+  fresh() { this.seen = this.s.signal_count; this.ui.key = ''; this.ui.was = undefined; this.ui.shelf = 'hands'; this.help(); this.view.placed = false; this.ui.measure(); $('#credits').hidden = true },
   help() { const t = this.settings; this.wasm.game_help(this.game, t.help, t.calm ? 1 : 0, t.auto ? 1 : 0) },
   applySettings() {
     const t = this.settings, { sound, view, input } = this
@@ -167,7 +167,7 @@ async function start() {
   $('#game').hidden = false; app.ui.measure()
   const back = kept?.cells && app.open(kept.cells)
   app.seen = app.s.signal_count
-  app.applySettings(); app.input.ui.kind(app.input.kind)
+  app.applySettings(); app.ui.pin(); app.input.ui.kind(app.input.kind)
   if (back) {
     const away = (Date.now() - kept.at) / 1000, made = app.wasm.game_away(app.game, away)
     if (made > 0) app.ui.dialog(`<h2>The hooks kept going</h2><p>${away < 5400 ? Math.round(away / 60) + ' minutes' : (away / 3600).toFixed(away < 36000 ? 1 : 0) + ' hours'} away. Between them, they made another <b>${length(made)}</b> of taffy.</p>${app.s.book.own[K.NIGHT_SHIFT] === 1 ? '' : '<p>They stop after an hour. A Night Shift would last eight.</p>'}<div class="btns"><button class="btn hot" data-go>Back to work</button></div>`, e => { if (e.target.closest('[data-go]')) app.ui.close() })

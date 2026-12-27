@@ -44,7 +44,10 @@ export class UI {
     this.e = engine; this.s = engine.state; this.w = engine.wasm; this.g = engine.game
     this.shelf = 'hands'; this.key = ''; this.floatList = []; this.clock = 0; this.hintAt = ''; this.seenHint = {}
     $('#menu').onclick = () => this.menu()
-    $('#fold').onclick = () => this.foldShop()
+    $('#fold').onclick = () => { this.foldShop(true); $('#pull').focus({ preventScroll: true }) }
+    $('#shelves').onclick = () => { app.sound.unlock(); this.foldShop(false); this.best() }
+    $('#pin').onclick = () => { app.settings.pin = !app.settings.pin; this.pin(); app.save() }
+    document.body.classList.add('folded')
     $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.open(b.dataset.id) })
     $('#goods').addEventListener('click', e => this.click(e)); $('#ranks').addEventListener('click', e => this.click(e))
     $('#acts').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.act(b.dataset.act) })
@@ -56,11 +59,20 @@ export class UI {
   }
   measure() {
     const shop = $('#shop').getBoundingClientRect(), side = shop.height > innerHeight * .9, hidden = document.body.classList.contains('alone')
-    this.app.view.layout(hidden ? { right: 0, bottom: 0 } : side ? { right: shop.width, bottom: 0 } : { right: 0, bottom: shop.height })
+    this.tucked = document.body.classList.contains('folded')
+    this.app.view.layout(hidden || this.tucked ? { right: 0, bottom: 0 } : side ? { right: shop.width, bottom: 0 } : { right: 0, bottom: shop.height })
+    if (this.tucked && !side) this.app.view.layout({ right: 0, bottom: 0 })
   }
   foldShop(on = !document.body.classList.contains('folded')) {
-    document.body.classList.toggle('folded', on); $('#fold').setAttribute('aria-expanded', !on); $('#fold').setAttribute('aria-label', on ? 'Show the shelves' : 'Hide the shelves'); this.measure()
+    if (on === document.body.classList.contains('folded')) return
+    if (on && $('#shop').contains(document.activeElement)) $('#pull').focus({ preventScroll: true })
+    document.body.classList.toggle('folded', on); $('#shelves').setAttribute('aria-expanded', !on); this.clock = 0; this.measure()
   }
+  pin() { $('#pin').setAttribute('aria-pressed', !!this.app.settings.pin) }
+  // Open on a shelf where there is something to buy.
+  best() { const t = this.tabs().find(t => t.id !== 'master' && this.can?.[t.id]); if (t && !this.can?.[this.shelf]) this.open(t.id) }
+  // Starting to pull puts the shelves away, unless they are pinned.
+  pulling() { if (!this.app.settings.pin && !document.body.classList.contains('folded')) this.foldShop(true) }
   // Shelves -----------------------------------------------------------------
   tabs() {
     const S = this.s, offers = id => { const at = SHELVES.find(x => x.id === id), next = SHELVES[SHELVES.indexOf(at) + 1]?.from ?? ITEMS.length; return Array.from({ length: next - at.from }, (_, i) => at.from + i) }
@@ -73,7 +85,7 @@ export class UI {
   open(id) { this.shelf = id; this.key = ''; this.refresh(); $('#goods').scrollTop = 0 }
   tab(n) { const t = this.tabs()[n]; if (t) { this.foldShop(false); this.open(t.id); this.enter() } }
   turn(by) { const t = this.tabs(), i = t.findIndex(x => x.id === this.shelf); this.open(t[(i + by + t.length) % t.length].id); this.enter() }
-  enter() { this.foldShop(false); ($('#goods .card.can, #ranks .can, #goods button') ?? $('#tabs [aria-selected=true]'))?.focus() }
+  enter() { this.foldShop(false); this.best(); ($('#goods .card.can, #ranks .can, #goods button') ?? $('#tabs [aria-selected=true]'))?.focus() }
   busy() { const a = document.activeElement; return !!$('dialog[open]') || (a && a !== document.body && a.id !== 'pull') }
   back() { if ($('dialog[open]')) this.close(); else $('#pull').focus() }
   // Move the focus to the nearest control in a direction.
@@ -91,13 +103,14 @@ export class UI {
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }) }
     return true
   }
-  card(i) {
-    const o = this.offer(i), it = ITEMS[i]; if (!o) return ''
+  // `mate`: shown beside the rest of its card, even if its own shelf has not got that far.
+  card(i, mate) {
+    let o = this.offer(i); const it = ITEMS[i]; if (mate && !o) o = this.s.book.grade >= this.w.game_grade(i) ? K.OFFERED : K.TEASED; if (!o) return ''
     if (o === K.TEASED) return `<div class="card later" data-tease="${i}"><span class="name">${it.name}</span><span class="tag"></span><span class="about">Needs ${GRADES[this.w.game_grade(i)].name} sugar.</span></div>`
     const master = i >= K.MASTER_AT, own = o === K.FITTED || o === K.AWAY
     const tag = o === K.FITTED ? 'Fitted' : o === K.AWAY ? 'Swap in' : master ? 'Choose' : length(this.w.game_cost(this.g, i), true)
     const gain = o === K.FITTED ? 0 : this.w.game_preview(this.g, i)
-    return `<button class="card ${o === K.FITTED ? 'on' : o === K.AWAY || master ? 'can' : ''}" data-buy="${i}" ${o === K.FITTED ? 'aria-pressed="true"' : ''}><span class="name">${it.name}</span><span class="tag">${tag}</span><span class="about">${esc(it.about)}</span>${gain > 1.02 || (own && gain && gain < .98) ? `<span class="gain">${gain > 1 ? '+' : '−'}${Math.abs(gain * 100 - 100).toFixed(0)}% taffy a minute</span>` : ''}<i class="need"></i></button>`
+    return `<button class="card ${o === K.FITTED ? 'on' : o === K.AWAY || master ? 'can' : ''}" data-buy="${i}" ${o === K.FITTED ? 'aria-pressed="true"' : ''}><span class="name">${mate ? `<i class="from">${svg(SHELVES.findLast(x => x.from <= i).id)}</i>` : ''}${it.name}</span><span class="tag">${tag}</span><span class="about">${esc(it.about)}</span>${gain > 1.02 || (own && gain && gain < .98) ? `<span class="gain">${gain > 1 ? '+' : '−'}${Math.abs(gain * 100 - 100).toFixed(0)}% taffy a minute</span>` : ''}<i class="need"></i></button>`
   }
   goods() {
     const id = this.shelf, S = this.s
@@ -111,14 +124,19 @@ export class UI {
     const done = new Set(), pairs = [], next = []
     for (const i of list) {
       if (done.has(i)) continue
-      const r = this.w.game_rival(i), o = this.offer(i)
-      if (r !== K.EMPTY) { done.add(r); const html = this.card(i) + this.card(r); if (html) (o >= K.FITTED ? pairs : next).push(`<div class="pair"><p>${o >= K.FITTED ? 'Swap whenever you like' : 'One or the other. You get both, and can swap'}</p>${html}</div>`) }
+      // Things that share a card stay together, whichever shelf they came from.
+      const r = [0, 1].map(n => this.w.game_rival(i, n)).filter(x => x !== K.EMPTY), o = this.offer(i)
+      if (r.length) {
+        const all = [i, ...r].sort((a, b) => a - b); all.forEach(x => done.add(x)); if (!o) continue
+        const had = o >= K.FITTED, html = all.map(x => this.card(x, true)).join('')
+        ;(had ? pairs : next).push(`<div class="pair"><p>${had ? 'Swap whenever you like' : `One of these ${all.length === 3 ? 'three' : 'two'}, for ${length(this.w.game_cost(this.g, i), true)}. Swapping later is free`}</p>${html}</div>`)
+      }
       else if (o && o !== K.FITTED) next.push(this.card(i))
     }
     out.push(...next)
     if (!next.length) out.push(`<p class="shelf">${S.book.grade < 6 ? 'Nothing more here until the sugar is hotter.' : 'This shelf is empty. You bought the lot.'}</p>`)
     out.push(...pairs)
-    const had = list.filter(i => this.offer(i) === K.FITTED && this.w.game_rival(i) === K.EMPTY)
+    const had = list.filter(i => this.offer(i) === K.FITTED && this.w.game_rival(i, 0) === K.EMPTY)
     if (had.length) out.push(`<details ${this.showHad ? 'open' : ''}><summary>${had.length} fitted</summary><div class="had">${had.map(i => `<div><b>${ITEMS[i].name}.</b> ${esc(ITEMS[i].about)}</div>`).join('')}</div></details>`)
     return out.join('')
   }
@@ -162,7 +180,7 @@ export class UI {
   }
   rankCards() {
     if (this.s.book.rope < 20 && !this.s.book.grade) return ''
-    const names = ['Slow Sugar', 'Finer Sugar', 'Brisk Brass'], does = ['+1 fold', '+20% taffy', 'hooks +25%']
+    const names = ['Slow Sugar', 'Finer Sugar', 'Brisk Brass'], does = ['+1 fold', '+20% taffy', 'hooks +40%']
     return `<p>These melt at the next boil</p>` + names.map((n, r) => r === 2 && this.s.book.own[K.ALBERT] !== 1 ? '' : `<button data-rank="${r}"><b>${n}</b>${does[r]}<br><i></i></button>`).join('')
   }
   click(e) {
@@ -193,9 +211,15 @@ export class UI {
     this.afford()
   }
   afford() {
-    const slack = this.s.book.slack, can = {}
+    const slack = this.s.book.slack, can = this.can = {}
     for (const id in this.groups) can[id] = this.groups[id].some(i => i < K.MASTER_AT ? this.offer(i) === K.OFFERED && this.w.game_cost(this.g, i) <= slack : false)
     if (this.s.book.grade >= 2) can.master = this.groups.master.some((i, k) => k % 3 === 0 && this.offer(i) === K.OFFERED)
+    // The tab says when there is something to open it for.
+    let n = 0
+    for (const id in this.groups) for (const i of this.groups[id]) if (i < K.MASTER_AT && this.offer(i) === K.OFFERED && this.w.game_cost(this.g, i) <= slack && !this.sharing(i)) n++
+    for (let r = 0; r < 3; r++) { const c = this.w.game_rank_cost(this.g, r); if (c > 0 && c <= slack && (r < 2 ? this.s.book.rope > 30 : this.s.book.own[K.ALBERT] === 1)) n++ }
+    if (can.master) n++
+    const tab = $('#shelves'), dot = $('#shelves em'); if (this.badge !== n) { if (n > (this.badge ?? 0)) { tab.classList.remove('ring'); tab.offsetWidth; tab.classList.add('ring') } this.badge = n; dot.hidden = !n; dot.textContent = n; tab.classList.toggle('can', n > 0); $('#tabnote').textContent = n ? n === 1 ? 'One thing to buy' : n + ' things to buy' : 'Taffy to spend'; tab.setAttribute('aria-label', `Shelves. ${n ? $('#tabnote').textContent : 'Nothing to buy yet'}`) }
     for (const t of document.querySelectorAll('#tabs button')) t.classList.toggle('can', !!can[t.dataset.id])
     for (const c of document.querySelectorAll('#goods [data-buy]')) {
       const i = +c.dataset.buy; if (this.offer(i) !== K.OFFERED || i >= K.MASTER_AT) continue
@@ -204,19 +228,36 @@ export class UI {
     }
     for (const c of document.querySelectorAll('#ranks [data-rank]')) { const cost = this.w.game_rank_cost(this.g, +c.dataset.rank), ok = cost > 0 && cost <= slack; c.classList.toggle('can', ok); c.setAttribute('aria-disabled', !ok); c.querySelector('i').textContent = cost ? length(cost, true) : 'as far as it goes' }
   }
+  // The rest of a card is counted once.
+  sharing(i) { for (let n = 0; n < 2; n++) if (this.w.game_rival(i, n) < i) return true; return false }
   // Counters ----------------------------------------------------------------
   update(dt) {
     this.place(); this.clock -= dt; if (this.clock > 0) return
     this.clock = .1
     const S = this.s, b = S.book, set = (q, t) => { const e = $(q); if (e.textContent !== t) e.textContent = t }
-    const home = b.phase >= 2, share = home ? .5 : b.rope / K.MOON_TO_EARTH
-    if (b.phase === K.TOGETHER || b.phase === K.HAULING) { set('#rope', count(b.splice) + (b.splice < 2 ? ' strand' : ' strands')); set('#togo', 'of 1.05 million, tied') }
+    const need = this.w.game_boil_need(this.g), at = [0, 3e4, 2e5, 1.5e6, 1.2e7, 6e7][b.grade] ?? 0
+    // The upper line is to scale, Moon to Earth. The lower one is only the next stretch.
+    const share = b.phase >= 2 ? 1 : b.rope / K.MOON_TO_EARTH, tied = b.phase === K.TOGETHER || b.phase === K.HAULING
+    if (tied) { set('#rope', count(b.splice) + (b.splice < 2 ? ' strand' : ' strands')); set('#togo', 'tied, of 1.05 million') }
     else { set('#rope', length(b.phase >= 4 ? K.MOON_TO_EARTH : b.rope)); set('#togo', b.phase >= 4 ? 'from door to door' : 'of 384,400 km') }
-    const bar = b.phase === K.TOGETHER ? Math.log2(b.splice) / 20 : b.phase >= 3 ? 1 : Math.pow(share, .32)
-    $('#line i').style.width = bar * 100 + '%'; $('#line').setAttribute('aria-label', `${$('#rope').textContent} ${$('#togo').textContent}`)
-    const need = this.w.game_boil_need(this.g), mark = $('#line em'); mark.hidden = b.phase > 0 || !need || b.rope >= need; mark.style.left = Math.pow(need / K.MOON_TO_EARTH, .32) * 100 + '%'
-    set('#slack', length(b.slack)); const f = this.w.game_forecast(this.g); set('#rate', b.pace ? length(f, true) + ' a minute' + (S.tune.arms ? `, hooks ${length(this.w.game_hook_rate(this.g) * 60, true)}` : '') : '')
-    set('#goal', this.goal(need)); this.acts(); this.batch(); this.refresh(); this.hints()
+    document.body.classList.toggle('both', b.phase >= 2)
+    $('#way i').style.width = share * 100 + '%'
+    const pc = share * 100; set('#share', b.phase >= 2 ? '' : pc < .0001 ? 'The line above is to scale. You will need more rope.' : `${pc < .01 ? pc.toFixed(4) : pc < 1 ? pc.toFixed(2) : pc.toFixed(1)}% of the way`)
+    $('#way').setAttribute('aria-label', `${$('#rope').textContent} ${$('#togo').textContent}`)
+    const leg = b.phase === K.TOGETHER ? Math.log2(b.splice) / 20 : b.phase === K.HAULING ? b.haul / K.HAUL_GOAL : b.phase === 0 && need ? (b.rope - at) / (need - at) : b.phase === 0 ? (b.rope - 6e7) / 1.322e8 : 1
+    $('#leg').hidden = b.phase >= 4 || b.phase === 1; $('#leg i').style.width = num(leg, 0, 1) * 100 + '%'
+    set('#slack', length(b.slack)); set('#tabslack', length(b.slack, true))
+    // Your own pace and the hooks', which add up to the total.
+    const hands = b.pace * 60, hooks = S.tune.arms ? this.w.game_hook_rate(this.g) * 60 : 0
+    set('#rate', !b.pace ? '' : hooks ? `${length(hands + hooks, true)} a minute: you ${length(hands, true)}, hooks ${length(hooks, true)}` : length(hands, true) + ' a minute')
+    if (S.hands.mode === 1 && S.hands.held && S.hands.stretch > .12) this.pulling()
+    this.along(b.rope); set('#goal', this.goal(need)); this.acts(); this.batch(); this.refresh(); this.hints()
+  }
+  // Places along the rope where something changes, announced as it passes them.
+  along(rope) {
+    const was = this.was ?? rope; this.was = rope; if (this.s.book.phase) return
+    if (was < K.SHADOW_AT && rope >= K.SHADOW_AT) this.tell("The Moon's shadow", 'From here the rope swings through it. In the dark every glint is easier to catch and half as bright again, and taffy cools faster.')
+    if (was < K.TIDE_AT && rope >= K.TIDE_AT) this.tell('The rope is moving', 'Now and then it tugs, all by itself. A batch snapped on while it does is worth double.')
   }
   goal(need) {
     const S = this.s, b = S.book, ply = this.w.game_ply(this.g)
@@ -225,8 +266,7 @@ export class UI {
     if (b.phase === K.HAULING) return b.haul >= K.HAUL_GOAL ? '' : 'Everything you have left.'
     if (b.phase >= 4) return ''
     if (this.w.game_boil_ready(this.g)) return ''
-    const next = need && b.rope < need ? `Hotter sugar at ${length(need)}.` : ''
-    return next + (ply > 1 ? ` The rope is laid ${ply.toLocaleString('en')} strands thick here.` : '')
+    return (need && b.rope < need && b.grade < 5 ? `Hotter sugar at ${length(need)}` : b.grade === 5 ? 'Halfway is 192,200 km' : '') + (ply > 1 ? `. Rope here is ${ply.toLocaleString('en')} strands thick` : '')
   }
   acts() {
     const S = this.s, b = S.book, list = []
@@ -239,13 +279,14 @@ export class UI {
     if (b.phase === K.HOME && !(S.ride.time > 0 && S.ride.place < 1)) list.push(['ride', '', 'rope', S.ride.back || !S.ride.time ? 'Ride down to the pier' : 'Ride back up', 'As often as you like'])
     if (b.phase === K.TURNING && S.job.progress >= S.job.need) list.push(['skip', '', 'ends', 'Skip ahead', ''])
     if (S.trial !== K.NO_TRIAL) list.push(['drop', '', 'orders', 'Put the order down', ''])
-    const wish = S.comet_wants < 8 && S.view !== K.DUET && b.phase === 0 ? `<div class="wish"><i class="dot" style="background:${css(S.comet_wants)}"></i><span>The comet would like some ${FLAVOURS[S.comet_wants].name.toLowerCase().replace("dad's stripe", "of Dad's Stripe")}. ${b.comet_fed}/3</span></div>` : ''
+    if (this.w.game_tide(this.g) && S.view === K.INSIDE && S.skein.folds > 0 && S.hands.mode === 1) list.push(['snap', 'hot', 'rope', 'The rope is tugging', 'Snap this on now for double'])
+    const wish = (this.app.view.shade > .5 && S.view !== K.DUET && b.rope < K.SHADOW_AT * 4 ? `<div class="wish"><i class="dot" style="background:#26304a"></i><span>In the Moon's shadow. Glints are bright, taffy cools fast</span></div>` : '') + (S.comet_wants < 8 && S.view !== K.DUET && b.phase === 0 ? `<div class="wish"><i class="dot" style="background:${css(S.comet_wants)}"></i><span>The comet would like some ${FLAVOURS[S.comet_wants].name.toLowerCase().replace("dad's stripe", "of Dad's Stripe")}. ${b.comet_fed}/3</span></div>` : '')
     const html = list.map(([a, c, i, t, s]) => `<button data-act="${a}" class="${c}">${svg(i)}<span>${t}${s ? `<small>${s}</small>` : ''}</span></button>`).join('') + wish
     if (html !== this.actHtml) { const at = document.activeElement?.dataset?.act; $('#acts').innerHTML = this.actHtml = html; if (at) ($(`#acts [data-act="${at}"]`) ?? $('#pull')).focus() }
   }
   act(a) {
     const { app } = this, go = v => app.wipe(() => this.w.game_go(this.g, v)); app.sound.unlock()
-    if (a === 'boil') this.boil(); else if (a === 'out') go(K.OUTSIDE); else if (a === 'in') go(K.INSIDE); else if (a === 'duet') go(K.DUET); else if (a === 'skip') this.w.game_skip(this.g)
+    if (a === 'boil') this.boil(); else if (a === 'out') go(K.OUTSIDE); else if (a === 'in') go(K.INSIDE); else if (a === 'duet') go(K.DUET); else if (a === 'snap') this.app.input.press |= K.PRESS_SNAP; else if (a === 'skip') this.w.game_skip(this.g)
     else if (a === 'ride') app.wipe(() => this.w.game_ride(this.g)); else if (a === 'drop') this.w.game_trial(this.g, K.NO_TRIAL)
     $('#pull').focus({ preventScroll: true })
   }
@@ -293,7 +334,7 @@ export class UI {
     else if (S.view === K.DUET && b.duets < 3) t = 'There are two glints now. Throw as they meet at the hook.'
     else if (b.phase === 0 && b.batches < 1 && h.throws < 1) t = full ? `Now ${thrown}, and it goes over the hook` : pull
     else if (b.phase === 0 && b.glints < 3 && b.batches < 6) t = full ? "Wait for the glint to reach her mittens, then throw" : ''
-    else if (b.phase === 0 && b.batches < 4 && b.slack > 45 && !b.ranks[0] && !b.own[0]) t = k === 'keys' ? `Spend taffy on the shelves: ${key('E')}` : k === 'pad' ? 'Spend taffy on the shelves: D-pad' : 'Spend taffy on the shelves'
+    else if (b.phase === 0 && b.batches < 4 && b.slack > 45 && !b.ranks[0] && !b.own[0]) t = k === 'keys' ? `Spend taffy on the shelves: ${key('E')}` : k === 'pad' ? 'Spend taffy on the shelves: D-pad' : 'There is something you can afford on the shelves'
     else if (S.skein.heat < S.tune.cold && h.stretch < .3 && h.mode === 1 && b.batches < 40 && !b.calm) t = 'It has gone cold. Rest a moment under the lamp, or pull and risk a crack.'
     if (this.app.radio.live && t && b.batches > 0 && S.view === 0) t = ''
     if (t !== this.hintAt) { this.hintAt = t; const e = $('#hint'); if (t) e.innerHTML = t; e.classList.toggle('on', !!t) }

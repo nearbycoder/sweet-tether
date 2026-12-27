@@ -32,16 +32,26 @@ body:not([data-kind=keys]) #pull { outline: 0 }
 #field { position: absolute; inset: 0 var(--shop) 0 0; pointer-events: none }
 #field button { pointer-events: auto }
 .folded #field { right: 0 }
+.folded #shop { visibility: hidden; translate: 24px 0; opacity: 0 } #shop { transition: opacity .18s, translate .18s, visibility .18s }
+#shelves { position: absolute; right: 16px; bottom: calc(16px + var(--safeb)); display: none; align-items: center; gap: 11px; min-height: 58px; padding: 7px 20px 7px 15px; border: 0; border-radius: 18px; text-align: left; background: linear-gradient(#36242f, #241822); box-shadow: 0 0 0 1px var(--line), 0 8px 26px #000a; color: var(--cream); line-height: 1.1 } .folded #shelves { display: flex }
+#shelves::before { content: ""; position: absolute; left: 10px; right: 10px; top: -5px; height: 9px; border-radius: 4px 4px 6px 6px; background: repeating-linear-gradient(90deg, var(--coral) 0 12px, var(--cream) 12px 24px) }
+#shelves b { display: block; font: 700 21px/1.1 Sansita, serif; color: var(--gold); white-space: nowrap } #shelves small { font-size: 14px; color: var(--dim) } #shelves svg { flex: none }
+#shelves em { position: absolute; right: -7px; top: -13px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; background: var(--gold); color: var(--ink); font: 700 17px/28px Sansita, serif; text-align: center; box-shadow: 0 2px 8px #000a }
+#shelves.can { background: linear-gradient(#fff5e4, #fbe2c2); color: var(--ink); box-shadow: 0 3px 0 #b27c55, 0 8px 26px #0009 } #shelves.can b { color: var(--deep) } #shelves.can small { color: #51343a }
+#shelves.ring { animation: ring .7s ease-out } @keyframes ring { 0% { scale: 1 } 25% { scale: 1.07 } 50% { scale: .98 } 100% { scale: 1 } }
 #head { position: absolute; left: 20px; top: calc(14px + var(--safet)); width: min(340px, calc(100% - 96px)); text-shadow: 0 1px 10px #000c, 0 0 3px #000a }
 #distance { display: flex; align-items: baseline; gap: 10px; white-space: nowrap }
 #rope { font-size: clamp(30px, 4.4vw, 46px) }
 #togo { color: var(--dim); font-size: 16px }
-#line { position: relative; height: 10px; margin: 5px 0 6px; border-radius: 6px; background: #0009; box-shadow: 0 0 0 1px #ffe4bd3d }
-#line i { position: absolute; inset: 0 auto 0 0; width: 0; min-width: 8px; border-radius: 6px; background: repeating-linear-gradient(115deg, var(--coral) 0 9px, var(--cream) 9px 15px, var(--mint) 15px 19px, var(--cream) 19px 24px) }
-#line em { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 6px #000 }
+#way { position: relative; height: 14px; margin: 7px 0 1px }
+#way::before { content: ""; position: absolute; inset: 6px 7px auto; height: 2px; background: #ffe4bd66 }
+#way span::before, #way span::after { content: ""; position: absolute; top: 2px; width: 10px; height: 10px; border-radius: 50% } #way span::before { left: 0; background: #d3cdc6 } #way span::after { right: 0; background: #63a9ee; box-shadow: 0 0 6px #63a9ee }
+#way i { position: absolute; left: 7px; top: 4px; height: 6px; width: 0; min-width: 3px; max-width: calc(100% - 14px); border-radius: 3px; background: repeating-linear-gradient(115deg, var(--coral) 0 6px, var(--cream) 6px 10px, var(--mint) 10px 13px, var(--cream) 13px 17px) }
+#share { font-size: 14.5px; color: var(--dim) } #share:empty { display: none }
+#leg { margin-top: 5px } .gauge { height: 7px; margin-top: 4px; border-radius: 4px; background: #000a; box-shadow: 0 0 0 1px #ffe4bd38; overflow: hidden } .gauge i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--gold) }
 #goal { font-size: 16px; color: var(--cream) }
 .round { position: absolute; right: 14px; top: calc(12px + var(--safet)); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffe4bd55; background: #1d141ccc; color: var(--cream) }
-#acts { position: absolute; left: 20px; top: calc(118px + var(--safet)); display: grid; gap: 8px; justify-items: start; max-width: min(330px, calc(100% - 40px)) }
+#acts { position: absolute; left: 20px; top: calc(146px + var(--safet)); display: grid; gap: 8px; justify-items: start; max-width: min(330px, calc(100% - 40px)) }
 #acts button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 16px 7px 12px; text-align: left; border: 0; border-radius: 26px; background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 #b9855d, 0 8px 22px #0008; font-weight: 700; line-height: 1.12 }
 #acts button small { display: block; font-weight: 500; font-size: 14px }
 #acts button.hot { background: linear-gradient(#ffcf6b, #f0a63d); box-shadow: 0 3px 0 #a3642a, 0 0 30px #ffb34a77 }
@@ -80,8 +90,8 @@ body:not([data-kind=keys]) #pull { outline: 0 }
 #purse { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px }
 #purse span { display: block; color: var(--dim); font-size: 15px }
 #slack { font-size: 31px; color: var(--gold); white-space: nowrap }
-#rate { margin-left: auto; text-align: right; color: var(--dim); font-size: 15px; line-height: 1.2 }
-#fold { display: none; width: 46px; height: 46px; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: none }
+#rate { flex: 1; color: var(--dim); font-size: 14px; line-height: 1.2 }
+#fold, #pin { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: none } #pin { margin-right: -6px } #pin[aria-pressed=true] { background: var(--gold); color: var(--ink) }
 #tabs { flex: none; display: flex; padding: 0 10px; gap: 4px; border-bottom: 1px solid var(--line) }
 #tabs button { position: relative; flex: 1 1 0; min-width: 44px; min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 5px 0; border: 0; border-radius: 12px 12px 0 0; background: none; color: var(--dim); font-size: 14px; line-height: 1 }
 #tabs button[aria-selected=true] { background: var(--lacquer2); color: var(--cream); font-weight: 700; box-shadow: inset 0 3px var(--coral) }
@@ -140,12 +150,11 @@ textarea { width: 100%; height: 90px; border-radius: 12px; border: 1px solid var
 /* Tall screens: the shelves come up from the bottom. */
 @media (max-aspect-ratio: 1/1), (max-width: 760px) and (min-height: 480px) {
   :root { --shop: 0px; --sheet: min(47dvh, 430px) }
-  #field { inset: 0 0 var(--sheet) 0 } #shop { left: 0; width: auto; top: auto; height: var(--sheet) } .folded #shop { height: calc(74px + 22px + var(--safeb)) } .folded #field { bottom: calc(96px + var(--safeb)) } .folded :is(#tabs, #goods, #ranks) { display: none }
-  #fold { display: grid } .folded #fold svg { rotate: 180deg } #rate { margin-left: auto; font-size: 14px } #purse { padding: 4px 14px 5px; gap: 10px } #slack { font-size: 27px } .awning { height: 18px }
-  #tabs button { min-height: 50px } #head { left: 14px; width: calc(100% - 84px) } #acts { left: 12px; top: calc(100px + var(--safet)) } #hint { bottom: 62px; font-size: 17px } #talk { bottom: 8px } #caption { font-size: 18px } #ranks { padding: 6px 10px 7px } #ranks p { display: none } #ranks button { min-height: 50px; padding: 3px; font-size: 13px; line-height: 1.12 } #ranks button b { font-size: 14px } #goods { padding: 10px 12px } #batch b { font-size: 25px }
+  #field { inset: 0 0 var(--sheet) 0 } .folded #field { bottom: 0 } #shop { left: 0; width: auto; top: auto; height: var(--sheet) } .folded #shop { translate: 0 24px } #shelves { right: 10px; bottom: calc(10px + var(--safeb)); min-height: 54px } .folded #talk { bottom: calc(84px + var(--safeb)) } .folded #hint { bottom: calc(150px + var(--safeb)) } #purse { padding: 4px 14px 5px; gap: 10px } #slack { font-size: 27px } .awning { height: 18px }
+  #tabs button { min-height: 50px } #head { left: 14px; width: calc(100% - 84px) } #acts { left: 12px; top: calc(134px + var(--safet)) } #hint { bottom: 62px; font-size: 17px } #talk { bottom: 8px } #caption { font-size: 18px } #ranks { padding: 6px 10px 7px } #ranks p { display: none } #ranks button { min-height: 50px; padding: 3px; font-size: 13px; line-height: 1.12 } #ranks button b { font-size: 14px } #goods { padding: 10px 12px } #batch b { font-size: 25px }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
-  :root { --shop: 318px } #purse { padding: 2px 14px 4px } #slack { font-size: 25px } #tabs button { min-height: 46px } #tabs button svg { height: 18px } #ranks button { min-height: 52px } #ranks p { display: none } #head { top: 8px } #rope { font-size: 29px } #acts { top: 86px } #hint { bottom: 54px; font-size: 16px } #caption { font-size: 17px } #talk { bottom: 6px }
+  :root { --shop: 318px } #purse { padding: 2px 14px 4px } #slack { font-size: 25px } #tabs button { min-height: 46px } #tabs button svg { height: 18px } #ranks button { min-height: 52px } #ranks p { display: none } #head { top: 8px } #rope { font-size: 29px } #acts { top: 112px } #share { display: none } #hint { bottom: 54px; font-size: 16px } #caption { font-size: 17px } #talk { bottom: 6px }
 }
 @media (min-width: 1500px) and (min-height: 800px) { :root { --shop: 412px } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important } #floats span { animation-duration: 1.2s !important } }

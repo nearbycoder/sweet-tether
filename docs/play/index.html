@@ -19,19 +19,21 @@
   <section id="field" aria-label="The rope">
     <header id="head">
       <div id="distance"><b id="rope">0 m</b><span id="togo">of 384,400 km</span></div>
-      <div id="line" role="img" aria-label="Rope hung so far"><i></i><em></em></div>
-      <p id="goal"></p>
+      <div id="way" role="img" aria-label="Rope hung so far"><span></span><i></i></div>
+      <p id="share"></p>
+      <div id="leg"><p id="goal"></p><div class="gauge"><i></i></div></div>
     </header>
     <button id="menu" class="round" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div id="acts"></div>
     <div id="batch" aria-hidden="true"><b></b><span></span><div class="pips"></div></div>
     <div id="floats" aria-hidden="true"></div>
     <p id="hint"></p>
+    <button id="shelves" aria-controls="shop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg><span><small id="tabnote">Taffy to spend</small><b id="tabslack">0 m</b></span><em hidden></em></button>
     <div id="talk" aria-live="polite"><div id="radio" aria-hidden="true"><i></i></div><p id="caption"></p></div>
   </section>
   <aside id="shop" aria-label="The shelves">
     <div class="awning" aria-hidden="true"></div>
-    <div id="purse"><div><span>Taffy to spend</span><b id="slack">0 m</b></div><p id="rate"></p><button id="fold" aria-expanded="true" aria-controls="goods" aria-label="Hide the shelves"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div id="purse"><div><span>Taffy to spend</span><b id="slack">0 m</b></div><p id="rate"></p><button id="pin" aria-pressed="false" aria-label="Keep the shelves open while you pull" title="Keep open while you pull"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 7 4 3v2H6v-2l4-3zM12 15v6"/></svg></button><button id="fold" aria-controls="shop" aria-label="Put the shelves away"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <nav id="tabs" role="tablist" aria-label="Shelves"></nav>
     <div id="goods" role="tabpanel" tabindex="-1"></div>
     <div id="ranks" role="group" aria-label="Until the next boil"></div>

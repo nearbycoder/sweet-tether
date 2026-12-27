@@ -35,7 +35,7 @@ export function taffyMaterial(noise, slice) {
     uBack: { value: new T.Vector3(0.5, 0.35, -1).normalize() }, uBackColor: { value: new T.Color(.95, .92, 1.05) },
     uLamp: { value: new T.Vector3(0, 1, 0) }, uLampColor: { value: new T.Color(3, 2.2, 1.4) }, uReveal: { value: 1 }, uFlash: { value: 0 },
   }
-  const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.75, clearcoatRoughness: 0.16, envMapIntensity: 0.7, ior: 1.5 })
+  const m = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.09, envMapIntensity: 0.75, ior: 1.5 })
   m.userData.uniforms = uniforms
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms)
@@ -59,11 +59,20 @@ export function taffyMaterial(noise, slice) {
         // Air folded into sugar makes it paler and more satin; thickness deepens it.
         float air=smoothstep(0.,6.,uFolds);
         vec3 deep=pow(slice,vec3(1.+thick*mix(9.,4.,air)));
+        // Every strand is drawn, twice as many after each fold, until they are too
+        // fine to see and only the satin is left.
+        float many=exp2(min(uFolds,9.)), su=vSkin.y*many, sq=fract(su)*2.-1., sid=floor(su);
+        float seen=step(.5,uFolds)*(1.-smoothstep(.30,.75,fwidth(su))), swell=sqrt(max(0.,1.-sq*sq));
+        float shade=fract(sin(sid*78.233+3.1)*43758.5);
         float grain=strands(vec2(vSkin.x*.55, vSkin.y*(2.6+fold*1.9)));
         vec3 candy=mix(deep,slice,.35+.3*air);
         candy=mix(candy,vec3(dot(candy,vec3(.33)))*1.1+.05,cool*.35);
-        candy*=.70+.3*grain;
-        diffuseColor.rgb=candy;`)
+        candy*=.86+.24*grain;
+        // The gaps between strands are deep and saturated, never black.
+        candy=mix(candy,slice*slice*.32,seen*(1.-smoothstep(.12,.72,swell))*.92);
+        candy*=1.+seen*(shade-.5)*mix(.16,.34,air); candy=mix(candy,vec3(1.,.93,.88)*dot(candy,vec3(.5)),seen*air*.30*step(.5,fract(sid*.5)));
+        candy=mix(vec3(dot(candy,vec3(.3,.5,.2))),candy,1.30)*1.22;
+        diffuseColor.rgb=clamp(candy,0.,1.);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor=mix(mix(.5,.30,uGloss),.17,hot); roughnessFactor=mix(roughnessFactor,.62,cool);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -74,25 +83,33 @@ export function taffyMaterial(noise, slice) {
           vec3 r1=cross(dy,normal),r2=cross(normal,dx); float det=dot(dx,r1);
           vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);
           normal=normalize(abs(det)*normal-g);
+          // Each strand is round.
+          vec3 across=sign(det)*(dFdx(su)*r1+dFdy(su)*r2); float al=length(across);
+          if(al>1e-9) normal=normalize(normal+across/al*sq*(1.05-.35*swell)*seen*mix(.95,.70,air));
         }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {
           vec3 V=normalize(vViewPosition); vec3 N=normal; vec3 R=normalize(vRun-N*dot(vRun,N)*.5);
           vec3 back=normalize((viewMatrix*vec4(uBack,0.)).xyz);
           vec3 toLamp=(viewMatrix*vec4(uLamp,1.)).xyz+vViewPosition; float far=dot(toLamp,toLamp); vec3 L=normalize(toLamp);
-          vec3 lamp=uLampColor/(1.+far*.55);
-          vec3 through=exp(-thick*mix(vec3(9.,22.,24.),vec3(16.,20.,22.),air)*(1.15-slice));
+          vec3 lamp=uLampColor/(1.+far*.42);
+          vec3 through=exp(-thick*mix(vec3(5.,12.,13.),vec3(8.,11.,12.),air)*(1.15-slice));
           // Light from behind, carried through the thin parts.
-          float carry=pow(clamp(dot(V,-normalize(back+N*.45)),0.,1.),2.4)*1.5+.28*clamp(-dot(N,back)*.5+.5,0.,1.);
+          float carry=pow(clamp(dot(V,-normalize(back+N*.45)),0.,1.),2.4)*2.3+.42*clamp(-dot(N,back)*.5+.5,0.,1.);
           reflectedLight.directDiffuse+=slice*through*carry*uBackColor;
           float carry2=pow(clamp(dot(V,-normalize(L+N*.5)),0.,1.),2.)*1.1+.35*pow(clamp(dot(N,L)*.5+.5,0.,1.),1.5);
-          reflectedLight.directDiffuse+=slice*mix(vec3(1.),slice,.5)*through*carry2*lamp*.40;
+          reflectedLight.directDiffuse+=slice*mix(vec3(1.),slice,.5)*through*carry2*lamp*.62;
+          // Thin edges fill with light.
+          float edge=pow(1.-clamp(dot(N,V),0.,1.),1.9);
+          reflectedLight.directDiffuse+=pow(slice,vec3(.62))*edge*(lamp*.34+uBackColor*.42);
+          // Sugar this clear is lit from inside.
+          totalEmissiveRadiance+=slice*slice*(.16+.26*through)*(lamp*.18+.14);
           // Hot sugar holds a little of the kettle.
           totalEmissiveRadiance+=slice*slice*vec3(1.,.55,.3)*hot*.35*(1.-thick*4.);
           // Two lobes along the strands: a pearly one, and a coloured one under it.
           float jig=(grain-.5)*.55;
           float silk=smoothstep(.5,4.,uFolds)*(1.-cool*.8);
-          float s1=hair(R,V,L,jig-.05,N,90.)*.9+hair(R,V,back,jig,N,60.)*.35;
+          float s1=hair(R,V,L,jig*.55-.05,N,260.)*2.6+hair(R,V,L,jig-.05,N,60.)*.5+hair(R,V,back,jig,N,90.)*.6;
           float s2=hair(R,V,L,jig+.14,N,18.);
           float ndl=clamp(dot(N,L)*.6+.4,0.,1.);
           vec3 pearl=mix(vec3(1.),.5+.5*cos(6.283*(vec3(0.,.33,.67)+dot(N,V)*1.4+vSkin.x*.6)),.22);
