@@ -83,7 +83,7 @@ export class Machines {
     return v
   }
   update(dt) {
-    const { s, view } = this, t = view.time, kit = view.room.kit, own = i => s.book.own[i] === 1, home = view.mode !== 'outside' && view.mode !== 'ride'
+    const { s, view } = this, t = view.time, kit = view.room.kit, own = i => s.book.own[i] === 1, home = view.mode === 'inside' || view.mode === 'duet'
     const n = home ? Math.min(MOST - 1, s.tune.arms) : 0, tm = this.material.userData.uniforms
     this.slice.set(view.cells())
     tm.uFolds.value = 5; tm.uHeat.value = .5; tm.uGloss.value = .7; tm.uLamp.value.set(-.6, 2.6, .4); tm.uLampColor.value.setRGB(3.4, 2.5, 1.8)

@@ -4,7 +4,7 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
 clear()
-MINT = (.19, .46, .30); CREAM = (.86, .72, .52); CORAL = (.66, .13, .095); SKIN = (.50, .225, .115)
+MINT = (.19, .46, .30); CREAM = (.86, .72, .52); CORAL = (.66, .13, .095); SKIN = (.465, .215, .125)
 S = math.sin; C = math.cos
 parts = []
 def keep(o): parts.append(o); return o
@@ -55,7 +55,7 @@ def flush(p):
     x, y, z = p
     k = .55 * math.exp(-((abs(x) - .062) ** 2 + (y - Y + .034) ** 2) / .0016) * (z > .03) + .9 * math.exp(-(x * x + (y - Y + .014) ** 2 + (z - .185) ** 2) / .0022) + .4 * sm(.10, .125, abs(x))
     f = max((math.exp(-((x - a) ** 2 + (y - b) ** 2) / .0000085) for a, b in FRECK), default=0) * (z > .05) * .45
-    return tuple((a + (b - a) * min(1, k)) * (1 - f) for a, b in zip(SKIN, (.62, .170, .105)))
+    return tuple((a + (b - a) * min(1, k)) * (1 - f) for a, b in zip(SKIN, (.62, .170, .115)))
 for o in (head, nose): paint(o, flush)
 rings = [ball('ear', (s * .118, Y - .066, -.004), .0165, 'brass', 20, 14) for s in (-1, 1)]
 keep(join('head', [head, nose, *rings], (0, 1.41, 0)))
@@ -63,8 +63,8 @@ for s, n in ((1, 'L'), (-1, 'R')):
     keep(join('eye' + n, [ball('e', (s * .043, Y + .024, .1065), (.0122, .0150, .0100), 'eye', 24, 16)], (s * .043, Y + .024, .1065)))
     lid = tube('lid', [(s * .026, Y + .027, .1165), (s * .036, Y + .041, .1195), (s * .047, Y + .044, .1165), (s * .058, Y + .037, .1085), (s * .066, Y + .041, .099)], lambda t: .0036 * (1 - .55 * t), 'brow', n=8, steps=20)
     keep(join('lash' + n, [lid], (s * .043, Y + .024, .1065)))
-    brow = tube('brow', [(s * .016, Y + .062, .1205), (s * .034, Y + .078, .1180), (s * .054, Y + .078, .1090), (s * .076, Y + .062, .0900)], lambda t: .0125 * (S(min(1, t * 1.15 + .12) * math.pi) ** .5) * (1 - .30 * t), 'brow', n=12, steps=24, flat=.62, up=(0, 0, 1))
-    keep(join('brow' + n, [brow], (s * .042, Y + .070, .115)))
+    brow = tube('brow', [(s * .018, Y + .080, .1200), (s * .036, Y + .089, .1170), (s * .055, Y + .083, .1085), (s * .076, Y + .062, .0900)], lambda t: .0125 * (S(min(1, t * 1.15 + .12) * math.pi) ** .5) * (1 - .30 * t), 'brow', n=12, steps=24, flat=.62, up=(0, 0, 1))
+    keep(join('brow' + n, [brow], (s * .044, Y + .078, .115)))
 
 # ---- A brown cloud of hair behind a striped scarf, and one silver wave.
 HAIR = 'dark'

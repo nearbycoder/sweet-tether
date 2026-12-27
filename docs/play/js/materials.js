@@ -108,7 +108,7 @@ export class Workshop {
           craftH=(f-.5)*.0085; diffuseColor.rgb*=.50+1.0*f; diffuseColor.rgb*=mix(.42,1.,craftAO);
         #elif CRAFT==4
           float worn=smoothstep(.25,.95,craftAO);
-          diffuseColor.rgb*=mix(vec3(.38,.25,.17),vec3(1.),worn*(.72+.45*n1.b)); craftH=(n2.r-.5)*.0009+(n1.b-.5)*.0022;
+          diffuseColor.rgb*=mix(vec3(.50,.35,.22),vec3(1.),worn*(.72+.45*n1.b)); craftH=(n2.r-.5)*.0009+(n1.b-.5)*.0022;
         #elif CRAFT==5
           craftH=(n2.g-.5)*.0006+(n1.b-.5)*.0016; diffuseColor.rgb*=.72+.5*n1.b;
         #elif CRAFT==6
@@ -118,7 +118,7 @@ export class Workshop {
         #elif CRAFT==8
           craftH=(n2.r-.5)*.0012; diffuseColor.rgb*=.9+.2*n1.b;
         #elif CRAFT==9
-          vec4 n0=tri(.13); craftH=(n1.r-.5)*.05+(n0.b-.5)*.25+(n2.r-.5)*.010; diffuseColor.rgb*=.55+.55*n0.b+.35*(n1.r-.5);
+          vec4 n0=tri(.13); float nr=1.-smoothstep(.003,.016,px); craftH=(n1.r-.5)*.022*nr+(n0.b-.5)*.25+(n2.r-.5)*.006*nr; diffuseColor.rgb*=.55+.55*n0.b+.35*(n1.r-.5);
         #endif`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         #if CRAFT==4 || CRAFT==5

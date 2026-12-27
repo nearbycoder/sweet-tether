@@ -109,7 +109,7 @@ export class Room {
     workshop.patch(tableMat, 5, mirrorPatch(workshop, stage.mirrors[1], 'table'))
     parts.table.traverse(o => { if (o.isMesh && o.material.name === 'steel') o.material = tableMat })
 
-    scene.add(glb)
+    scene.add(glb); this.root = glb
     stage.mirrors[0].hidden.push(floor, parts.table, parts.tabletop, parts.inlay, parts.land, parts.rocks)
     stage.mirrors[1].hidden.push(parts.table, floor, parts.inlay)
 

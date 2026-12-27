@@ -12,10 +12,10 @@ def painted(o, c): paint(o, lambda p: c); return o
 random.seed(5)
 # ---- Boards run toward the sea.
 deck = []
-for i in range(34):
-    x = -5.6 + i * .335; k = random.uniform(.72, 1.1)
-    deck.append(painted(box('b', (x, -.045 + random.uniform(-.006, .006), -.4), (.318, .09, 8.4), 'wood', .012, 2), tuple(c * k for c in PLANK)))
-for z in (-4.4, -1.4, 1.6): deck.append(painted(box('beam', (0, -.17, z), (11.6, .18, .20), 'wood', .02), (.20, .13, .09)))
+for i in range(40):
+    x = -6.6 + i * .335; k = random.uniform(.72, 1.1)
+    deck.append(painted(box('b', (x, -.045 + random.uniform(-.006, .006), 2.1), (.318, .09, 13.4), 'wood', .012, 2), tuple(c * k for c in PLANK)))
+for z in (-4.4, -1.4, 1.6, 4.6, 7.6): deck.append(painted(box('beam', (0, -.17, z), (13.4, .18, .20), 'wood', .02), (.20, .13, .09)))
 for x in (-5, -1.7, 1.7, 5):
     for z in (-4.3, 3.4): deck.append(painted(tube('pile', [(x, -.1, z), (x + .04, -5, z)], .14, 'wood', n=12, steps=6), (.16, .11, .08)))
 keep(join('deck', deck))

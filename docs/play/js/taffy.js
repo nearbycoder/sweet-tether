@@ -16,6 +16,7 @@ export class SliceTexture {
   }
   // colours: a list of linear RGB triples from one side of the skein to the other
   set(colours) {
+    if (!colours.length) return
     const key = colours.map(c => c.join()).join('|')
     if (key === this.key) return
     this.key = key

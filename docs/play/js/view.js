@@ -1,6 +1,7 @@
 // The picture. Reads the simulation's state each frame and never changes it.
 import * as T from '../vendor/three.js'
 import { K } from './engine.js'
+import { COLOURS } from './colours.js'
 import { Stage, noiseTexture } from './stage.js'
 import { taffyMaterial, Skein, SliceTexture } from './taffy.js'
 import { Workshop } from './materials.js'
@@ -8,18 +9,12 @@ import { Performer } from './odile.js'
 import { Room } from './room.js'
 import { Strands, rope } from './strands.js'
 import { Machines } from './machines.js'
+import { Places } from './places.js'
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const ease = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x) }
 const near = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt)
-
-// Linear colours, in the order of the flavour constants, then Dad's cream and mint, and gold.
-export const COLOURS = [
-  [.93, .155, .135], [.96, .80, .48], [.20, .74, .47], [.80, .045, .012], [.030, .014, .022], [.98, .74, .045], [.90, .36, .035], [.36, .11, .72],
-  [.98, .83, .60], [.27, .80, .50], [1.0, .62, .13],
-]
-export const css = i => '#' + COLOURS[i].map(c => Math.round(255 * Math.pow(clamp(c), 1 / 2.2)).toString(16).padStart(2, '0')).join('')
 
 export class View {
   static async make(canvas, engine, tier, progress = () => {}) {
@@ -42,6 +37,7 @@ export class View {
     scene.add(this.skein.mesh, this.tail.mesh)
     this.machines = new Machines(this)
     this.sparks()
+    this.places = new Places(this)
     this.free = { left: 0, right: 0, top: 0, bottom: 0 }
     this.calm = false; this.flash = true
     this.shake = 0; this.gleam = 0; this.time = 0; this.talking = ''
@@ -150,6 +146,7 @@ export class View {
   }
   update(dt) {
     this.time += dt
+    this.mode = this.places.pick(); if (this.fresh) { this.fresh = false; this.places.tailor() }
     const s = this.s, h = s.hands, k = s.skein, t = this.time
     this.gleam = Math.max(0, this.gleam - dt * 3.2)
     this.slice.set(this.cells())
@@ -162,12 +159,12 @@ export class View {
     u.uGlint.value = Math.min(g / K.GLINT_RUN, 1) * span; u.uGlintPower.value = shiny ? (this.flash ? 3.4 : 1.8) * (1 - clamp((g - K.GLINT_RUN) * 4)) : 0
     u.uFlash.value = this.flash ? this.gleam * .35 : this.gleam * .1
     this.shiny = shiny
-    this.skein.update(); this.tail.update()
+    this.skein.update(); this.tail.update(); if (this.hideTaffy) this.skein.mesh.visible = this.tail.mesh.visible = false
     // Odile holds the free end, and looks at whatever matters.
     const dir = V(k.x[31] - h.x, k.y[31] - h.y, 0); if (dir.lengthSq() < 1e-6) dir.set(1, .2, 0); dir.normalize()
     const talk = this.talking === 'o'
     this.look.x = near(this.look.x, talk ? .35 : h.mode === 2 ? .25 : 0, 5, dt); this.look.y = near(this.look.y, talk ? .08 : 0, 5, dt)
-    this.odile.update(dt, { x: h.x, y: h.y }, h.mode === 1 ? h.stretch : .1, { dir, lookX: this.look.x, lookY: this.look.y, talk })
+    if (this.mode !== 'ride') this.odile.update(dt, { x: h.x, y: h.y }, h.mode === 1 ? h.stretch : .1, { dir, lookX: this.look.x, lookY: this.look.y, talk })
     // The room.
     const goal = s.book.phase >= 2 ? .5 : Math.pow(s.book.rope / K.MOON_TO_EARTH, .55)
     this.room.setEarth(this.earthNear = near(this.earthNear ?? goal, goal, .6, dt))

@@ -213,7 +213,7 @@ pub fn game_ride(mut g: Game) -> u32 {
         return 1
     }
     if g.book.phase == HOME && (g.ride.time == 0.0 || g.ride.place >= 1.0) {
-        g.ride = Ride { back: 1 - g.ride.back, time: 0.001 }
+        g.ride = Ride { back: g.book.rides % 2, time: 0.001 }
         g.tell(SIG_PHASE, RIDING.to_f64(), 0.0, 0.0)
         return 1
     }

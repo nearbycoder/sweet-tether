@@ -137,7 +137,7 @@ export class Performer {
     const lean = clamp(.40 * pull - .27 * near * near - .10 * reachUp, -.34, .42)
     this.lean.to(lean, dt)
     this.x.to(lead - .40 - (stand - .06) * near - .10 * pull, dt)
-    if (!this.placed) { this.x.x = lead - stand; this.placed = true; for (const f of this.feet) f.x = this.x.x }
+    if (!this.placed) { this.x.x = lead - stand; this.placed = true; for (const f of this.feet) f.x = this.x.x * side }
     const breathe = Math.sin(t * 1.9) * .006
     this.dip.to(-.055 * pull + .05 * reachUp, dt)
     const rx = this.x.x * side, z = state.z ?? .02
@@ -181,14 +181,15 @@ export class Performer {
     }
     this.root.updateMatrixWorld(true)
     this.reach(hand, state, chest)
-    this.walk(dt, rx, z, pull)
+    if (state.hang) this.dangle(dt, state.hang); else this.walk(dt, rx, z, pull)
     this.express(dt, pull, state)
   }
   reach(hand, state, chest) {
     const { upper, fore, side } = this.o
     const toHook = state.dir ?? V(side, .2, 0)
+    this.group.updateWorldMatrix(true, false); const local = this.group.matrixWorld.clone().invert().multiply(chest.matrixWorld)
     for (const a of this.arms) {
-      const S = a.shoulder.clone().sub(this.pivot[2]).applyMatrix4(chest.matrixWorld)
+      const S = a.shoulder.clone().sub(this.pivot[2]).applyMatrix4(local)
       // One mitten ahead of the other, wrapped around the taffy.
       const front = a.s * side > 0 ? 0 : 1
       let grip = V(hand.x, hand.y, .02).addScaledVector(toHook, front ? .03 : -.085)
@@ -213,12 +214,20 @@ export class Performer {
       a.mitt.rotateY((a.s > 0 ? -1 : 1) * 1.1 * side)
     }
   }
+  // Off the ground: boots trail, knees loose.
+  dangle(dt, hang) {
+    this.trail ??= [new Spring(0, 46, 5), new Spring(0, 38, 4.4)]
+    this.feet.forEach((f, i) => {
+      const a = this.trail[i].to(hang.swing + (i ? 1 : -1) * (.10 + hang.kick), dt), s = this.o.side
+      f.o.position.set(this.root.position.x + s * a * .34 + f.s * .02, .10 + Math.abs(a) * .10, f.s * .085); f.o.rotation.set(0, this.yaw.rotation.y, 0); f.o.rotateX(.45 - a * s * .9); f.x = f.o.position.x
+    })
+  }
   walk(dt, rx, z, pull) {
     const { side } = this.o
     for (const [i, f] of this.feet.entries()) {
       // A wide stance under load: one boot braced toward the hook.
       const near = f.s * side > 0 ? 1 : -1
-      const want = rx + side * (near * (.10 + .10 * pull) + .07 * pull), other = this.feet[1 - i]
+      const want = rx + side * (near * (.10 + .10 * pull) + .07 * pull) * (this.o.stance ?? 1), other = this.feet[1 - i]
       const off = want - f.x
       if (f.t >= 1 && other.t > .55 && Math.abs(off) > .13) { f.t = 0; f.from = f.x }
       if (f.t < 1) {
@@ -230,6 +239,7 @@ export class Performer {
       f.o.position.set(f.x, f.lift, z + (near > 0 ? -.07 : .12))
       f.o.rotation.set(0, this.yaw.rotation.y - side * near * .16, 0)
       f.o.rotateX(f.lift * 4)
+      if (this.o.stance) f.o.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(Z, (f.x - rx) * .9))
     }
   }
   express(dt, pull, state) {

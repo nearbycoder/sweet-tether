@@ -2,7 +2,7 @@
 import { K } from './engine.js'
 import { ITEMS, SHELVES } from './shelves.js'
 import { FLAVOURS, REACTIONS, GRADES, JOBS, TRIALS } from './script.js'
-import { css, COLOURS } from './view.js'
+import { css, COLOURS } from './colours.js'
 
 const $ = s => document.querySelector(s)
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -238,11 +238,13 @@ export class UI {
     const need = this.w.game_boil_need(this.g), at = [0, 3e4, 2e5, 1.5e6, 1.2e7, 6e7][b.grade] ?? 0
     // The upper line is to scale, Moon to Earth. The lower one is only the next stretch.
     const share = b.phase >= 2 ? 1 : b.rope / K.MOON_TO_EARTH, tied = b.phase === K.TOGETHER || b.phase === K.HAULING
-    if (tied) { set('#rope', count(b.splice) + (b.splice < 2 ? ' strand' : ' strands')); set('#togo', 'tied, of 1.05 million') }
+    const ride = this.app.riding(); document.body.classList.toggle('riding', ride || b.phase === K.TURNING)
+    if (ride) { set('#rope', length(K.MOON_TO_EARTH * (S.ride.back ? 1 - S.ride.place : S.ride.place))); set('#togo', 'of 384,400 km') }
+    else if (tied) { set('#rope', count(b.splice) + (b.splice < 2 ? ' strand' : ' strands')); set('#togo', b.phase === K.HAULING ? '' : 'of 1.05 million') }
     else { set('#rope', length(b.phase >= 4 ? K.MOON_TO_EARTH : b.rope)); set('#togo', b.phase >= 4 ? 'from door to door' : 'of 384,400 km') }
     document.body.classList.toggle('both', b.phase >= 2)
-    $('#way i').style.width = share * 100 + '%'
-    const pc = share * 100; set('#share', b.phase >= 2 ? '' : pc < .0001 ? 'The line above is to scale. You will need more rope.' : `${pc < .01 ? pc.toFixed(4) : pc < 1 ? pc.toFixed(2) : pc.toFixed(1)}% of the way`)
+    $('#way i').style.width = (ride ? (S.ride.back ? 1 - S.ride.place : S.ride.place) : share) * 100 + '%'
+    const pc = share * 100, ply = this.w.game_ply(this.g); set('#share', b.phase >= 2 ? '' : pc < .0001 ? 'The line above is to scale. You will need more rope.' : `${pc < .01 ? pc.toFixed(4) : pc < 1 ? pc.toFixed(2) : pc.toFixed(1)}% of the way${ply > 1 ? ', ' + ply.toLocaleString('en') + ' strands thick' : ''}`)
     $('#way').setAttribute('aria-label', `${$('#rope').textContent} ${$('#togo').textContent}`)
     const leg = b.phase === K.TOGETHER ? Math.log2(b.splice) / 20 : b.phase === K.HAULING ? b.haul / K.HAUL_GOAL : b.phase === 0 && need ? (b.rope - at) / (need - at) : b.phase === 0 ? (b.rope - 6e7) / 1.322e8 : 1
     $('#leg').hidden = b.phase >= 4 || b.phase === 1; $('#leg i').style.width = num(leg, 0, 1) * 100 + '%'
@@ -250,6 +252,7 @@ export class UI {
     // Your own pace and the hooks', which add up to the total.
     const hands = b.pace * 60, hooks = S.tune.arms ? this.w.game_hook_rate(this.g) * 60 : 0
     set('#rate', !b.pace ? '' : hooks ? `${length(hands + hooks, true)} a minute: you ${length(hands, true)}, hooks ${length(hooks, true)}` : length(hands, true) + ' a minute')
+    const head = $('#head'), top = head.offsetTop + head.offsetHeight + 12; if (top !== this.actTop) $('#acts').style.top = (this.actTop = top) + 'px'
     if (S.hands.mode === 1 && S.hands.held && S.hands.stretch > .12) this.pulling()
     this.along(b.rope); set('#goal', this.goal(need)); this.acts(); this.batch(); this.refresh(); this.hints()
   }
@@ -260,13 +263,13 @@ export class UI {
     if (was < K.TIDE_AT && rope >= K.TIDE_AT) this.tell('The rope is moving', 'Now and then it tugs, all by itself. A batch snapped on while it does is worth double.')
   }
   goal(need) {
-    const S = this.s, b = S.book, ply = this.w.game_ply(this.g)
+    const S = this.s, b = S.book
     if (S.trial !== K.NO_TRIAL) return TRIALS[S.trial][0] + ': ' + TRIALS[S.trial][2]
     if (b.phase === K.TOGETHER) return b.grade < 6 ? 'One more boil.' : S.view === K.DUET ? 'Every throw you make together lays more in.' : 'The rope is outside.'
     if (b.phase === K.HAULING) return b.haul >= K.HAUL_GOAL ? '' : 'Everything you have left.'
     if (b.phase >= 4) return ''
     if (this.w.game_boil_ready(this.g)) return ''
-    return (need && b.rope < need && b.grade < 5 ? `Hotter sugar at ${length(need)}` : b.grade === 5 ? 'Halfway is 192,200 km' : '') + (ply > 1 ? `. Rope here is ${ply.toLocaleString('en')} strands thick` : '')
+    return (need && b.rope < need && b.grade < 5 ? `Hotter sugar at ${length(need)}` : b.grade === 5 ? 'Halfway is 192,200 km' : '')
   }
   acts() {
     const S = this.s, b = S.book, list = []
@@ -299,9 +302,9 @@ export class UI {
   }
   batch() {
     const S = this.s, k = S.skein, h = S.hands, box = $('#batch'), out = S.view === K.OUTSIDE, haul = S.book.phase === K.HAULING, riding = this.app.riding()
-    const show = h.mode > 0 && !riding && (k.folds > 0 || out); box.style.opacity = show ? 1 : 0; if (!show) return
+    const show = h.mode > 0 && !riding && !(S.book.phase === K.TURNING && S.job.progress >= S.job.need) && (k.folds > 0 || out); box.style.opacity = show ? 1 : 0; if (!show) return
     if (out || haul) {
-      const at = haul ? S.book.haul : S.job.progress, need = haul ? K.HAUL_GOAL : S.job.need; box.children[0].textContent = haul ? 'Haul' : S.job.kind ? '' : 'Quiet'; box.children[1].textContent = haul ? '' : JOBS[S.job.kind]?.name || (S.job.kind ? 'Pull' : '')
+      const at = haul ? S.book.haul : S.job.progress, need = haul ? K.HAUL_GOAL : S.job.need; box.children[0].textContent = haul ? 'Haul' : ''; box.children[1].textContent = haul ? '' : JOBS[S.job.kind]?.name || (S.job.kind ? 'Pull' : '')
       this.pips(Math.ceil(need), Math.floor(at), 0); return
     }
     box.children[0].textContent = '×' + (2 ** k.folds).toLocaleString('en'); box.children[1].textContent = length(this.w.game_batch(this.g))
@@ -317,11 +320,14 @@ export class UI {
     const { view } = this.app, [x, y] = view.project(...(view.places?.batchAt?.() ?? [K.HOOK_X + .02, K.HOOK_Y + .52, 0])), b = $('#batch'), w = b.offsetWidth, W = innerWidth - view.free.right
     b.style.transform = `translate(${num(x - w / 2, 8, W - w - 8)}px, ${Math.max(y - b.offsetHeight / 2, 70)}px)`
   }
+  // Words that rise from the work. Each finds a clear line, so none cover each other.
   float(text, kind = '', x = this.s.hands.x, y = this.s.hands.y + .25) {
-    if (this.app.settings.floats === false) return
     const box = $('#floats'), p = this.app.view.project(x, y, .1); if (box.children.length > 5) box.firstChild.remove()
     const e = el('span', { className: kind, textContent: text }); box.append(e)
-    e.style.transform = `translate(${num(p[0] - e.offsetWidth / 2, 8, innerWidth - this.app.view.free.right - e.offsetWidth - 8)}px, ${p[1]}px)`; setTimeout(() => e.remove(), 1200)
+    const w = e.offsetWidth, h = e.offsetHeight * .92, left = num(p[0] - w / 2, 8, innerWidth - this.app.view.free.right - w - 8), taken = [...box.children].slice(0, -1).map(o => o.spot), b = $('#batch'), m = +b.style.opacity ? b.getBoundingClientRect() : null
+    if (m) taken.push([m.left, m.top - 4, m.width, m.height + 4])
+    let top = p[1]; for (let n = 0; n < 8; n++) { const hit = taken.find(([X, Y, W, H]) => left < X + W && left + w > X && top < Y + H && top + h > Y); if (!hit) break; top = hit[1] - h }
+    e.spot = [left, top, w, h]; e.style.transform = `translate(${left}px, ${top}px)`; setTimeout(() => e.remove(), 1200)
   }
   // Teaching happens in the act, one sentence at a time.
   hints() {
@@ -341,7 +347,7 @@ export class UI {
   }
   signal(kind, v, x, y) {
     const S = this.s
-    if (kind === K.SIG_PERFECT) this.float(S.view === K.OUTSIDE ? 'On the glint' : v > 1 ? `Glint ×${v}` : 'Glint')
+    if (kind === K.SIG_PERFECT && S.view !== K.DUET) this.float(S.view === K.OUTSIDE ? 'On the glint' : v > 1 ? `Glint ×${v}` : 'Glint')
     if (kind === K.SIG_CRACK) this.float(S.book.grade >= 4 && S.hands.cracks === 1 ? 'Split! Twice the strands' : 'Crack', 'bad')
     if (kind === K.SIG_SNAP && v) this.float('+' + length(v), 'big', .6, 1.95)
     if (kind === K.SIG_MIRROR) this.float('Mirror batch', 'big', -.2, 2.15)
