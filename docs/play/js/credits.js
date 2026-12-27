@@ -12,13 +12,15 @@ const ROLL = [
   ['h2', 'Mind the shop'],
 ]
 export function credits(root, app) {
-  root.replaceChildren(document.createElement('div')); root.hidden = false
+  root.replaceChildren(document.createElement('div')); root.hidden = false; document.body.classList.add('rolling')
   const box = root.firstChild
   for (const [tag, text] of ROLL) { const e = document.createElement(tag); e.textContent = text; box.append(e) }
-  let y = 0
+  // A press, once they have started, puts them away.
+  let y = 0; const skip = e => { if (y > 160 && (e.type === 'pointerdown' || e.code === 'Escape')) root.hidden = true }
+  addEventListener('pointerdown', skip); addEventListener('keydown', skip)
   const go = t0 => t => {
     y += Math.min(.05, (t - t0) / 1000) * (app.settings.still ? 45 : 58); box.style.transform = `translateY(${-y}px)`
-    if (y < innerHeight + box.offsetHeight && !root.hidden) requestAnimationFrame(go(t)); else root.hidden = true
+    if (y < innerHeight + box.offsetHeight && !root.hidden) requestAnimationFrame(go(t)); else { root.hidden = true; document.body.classList.remove('rolling'); removeEventListener('pointerdown', skip); removeEventListener('keydown', skip) }
   }
   requestAnimationFrame(t => go(t)(t))
 }

@@ -407,7 +407,7 @@ export class Places {
     this.lights.forEach((l, i) => l.set(.3 + [.2, -2.3, 4.6, -6][i], 2.7, -3.6, i ? .5 : .9)); this.skyOver(0, 0, 0, -44, 60, 11, V(1.42, 1.86, 0))
     this.cheerB = Math.max(0, (this.cheerB ?? 0) - dt); const c = this.cheerB, wave = Math.sin(t * 9) * .10 * Math.min(1, c)
     // She minds the counter, facing the page.
-    bea.group.position.set(.12, 0, -2.95); bea.update(dt, { x: .62, y: 1.12 }, .04, { grips: [V(-.44 - wave, 1.16 + .56 * Math.min(1, c), .30), V(-.80, 1.12 + .02 * Math.sin(t * 1.1), .34)], lookX: .55 + .22 * Math.sin(t * .31), lookY: .02, talk: view.talking === 'b' })
+    bea.group.position.set(-.62, 0, -2.95); bea.update(dt, { x: .62, y: 1.12 }, .04, { grips: [V(-.44 - wave, 1.16 + .56 * Math.min(1, c), .30), V(-.80, 1.12 + .02 * Math.sin(t * 1.1), .34)], lookX: .55 + .22 * Math.sin(t * .31), lookY: .02, talk: view.talking === 'b' })
     R.key.intensity = 2.0; R.cool.intensity = 1.3; R.lampA.intensity = 6; R.lampB.intensity = 5; R.hatchLight.intensity = 5; R.earth.visible = false
   }
   // ---- Shared ----------------------------------------------------------------
