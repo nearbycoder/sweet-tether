@@ -37,7 +37,7 @@ pub fn game_away(mut g: Game, seconds: f64) -> f64 {
     if !(seconds > 60.0) || g.tune.arms == 0 { return 0.0 }
     let hours = if g.has(NIGHT_SHIFT) { 8.0 } else { 1.0 }
     let made = g.book.pace * g.tune.arm_rate * lower(seconds, hours * 3600.0) * 0.5
-    if g.book.phase == ALONE { made = lower(made, upper(0.0, HALFWAY * 0.98 - g.book.rope)) }
+    if g.book.phase == ALONE { made = lower(made, upper(0.0, HALFWAY * 0.98 - g.book.rope) * ply(g.book.rope)) }
     g.hang(made)
     g.away = made
     made

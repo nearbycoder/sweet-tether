@@ -6,7 +6,7 @@ export const LINES = {
   o_guess: 'Guess.',
   b_daft: 'Oh, you daft, wonderful woman.',
   b_hook: 'Is that another hook I can hear?',
-  o_company: "It's company.",
+  o_company: "Company.",
   o_lighthouse: "It's taller than the pier lighthouse now.",
   b_only: 'Only three hundred and eighty-four thousand kilometres to go, then.',
   b_knock: 'Knock knock.',

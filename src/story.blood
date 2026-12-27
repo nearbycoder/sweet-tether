@@ -42,7 +42,7 @@ pub const SCENE_SORRY: u64 = 33
 // Strands in the finished splice, and the metres that lay one.
 pub const SPLICE_GOAL: f64 = 1048576.0
 // How much of a doubling an ordinary batch lays in, at the pace of the turn.
-pub const SPLICE_UNIT: f64 = 0.015
+pub const SPLICE_UNIT: f64 = 0.009
 pub const HAUL_GOAL: f64 = 7.0
 // A ride with no hurry in it, in seconds.
 pub const RIDE_TIME: f64 = 104.0
@@ -103,6 +103,11 @@ pub fn Game.play_scene(mut g: Game, scene: u64) {
 pub fn Game.story(mut g: Game, dt: f64) {
     g.scene_wait -= dt
     let phase = g.book.phase
+    if g.book.seasoned() != g.tune.seasoned {
+        let more = g.book.seasoned() > g.tune.seasoned
+        g.retune()
+        if more { g.tell(SIG_SEASONED, g.tune.seasoned.to_f64(), HOOK_X, HOOK_Y) }
+    }
     // The big moments do not wait for the radio to finish.
     let pressing = phase == HAULING || phase == RIDING || phase == HOME
     if g.scene_wait <= 0.0 || (pressing && g.scene_wait <= 16.0) {
@@ -184,6 +189,8 @@ pub fn Game.lay_in(mut g: Game, metres: f64, share: f64) {
     if g.has(SAME_STRIPE) { deep *= 2.0 }
     if g.has(DADS_KNOT) { deep *= 2.0 }
     if g.has(TIGHT_LAY) { deep *= 2.0 }
+    // Time in the same sugar helps here too.
+    deep *= 1.0 + 0.3 * g.tune.seasoned.to_f64()
     let batches = metres / (8.0 * upper(1.0, g.book.stride))
     let laid = SPLICE_UNIT * deep * (1.0 + batches).log10() * 3.321928
     g.book.splice = lower(g.book.splice * (laid * 0.6931471805599453).exp(), SPLICE_GOAL)

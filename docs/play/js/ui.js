@@ -85,7 +85,7 @@ export class UI {
   open(id) { this.shelf = id; this.key = ''; this.refresh(); $('#goods').scrollTop = 0 }
   tab(n) { const t = this.tabs()[n]; if (t) { this.foldShop(false); this.open(t.id); this.enter() } }
   turn(by) { const t = this.tabs(), i = t.findIndex(x => x.id === this.shelf); this.open(t[(i + by + t.length) % t.length].id); this.enter() }
-  enter() { this.foldShop(false); this.best(); ($('#goods .card.can, #ranks .can, #goods button') ?? $('#tabs [aria-selected=true]'))?.focus() }
+  enter() { this.foldShop(false); this.best(); ($('#goods .card.can[data-buy]:not(.on)') ?? $('#ranks .can') ?? $('#goods button') ?? $('#tabs [aria-selected=true]'))?.focus() }
   busy() { const a = document.activeElement; return !!$('dialog[open]') || (a && a !== document.body && a.id !== 'pull') }
   back() { if ($('dialog[open]')) this.close(); else $('#pull').focus() }
   // Move the focus to the nearest control in a direction.
@@ -283,7 +283,7 @@ export class UI {
     if (b.phase === K.TURNING && S.job.progress >= S.job.need) list.push(['skip', '', 'ends', 'Skip ahead', ''])
     if (S.trial !== K.NO_TRIAL) list.push(['drop', '', 'orders', 'Put the order down', ''])
     if (this.w.game_tide(this.g) && S.view === K.INSIDE && S.skein.folds > 0 && S.hands.mode === 1) list.push(['snap', 'hot', 'rope', 'The rope is tugging', 'Snap this on now for double'])
-    const wish = (this.app.view.shade > .5 && S.view !== K.DUET && b.rope < K.SHADOW_AT * 4 ? `<div class="wish"><i class="dot" style="background:#26304a"></i><span>In the Moon's shadow. Glints are bright, taffy cools fast</span></div>` : '') + (S.comet_wants < 8 && S.view !== K.DUET && b.phase === 0 ? `<div class="wish"><i class="dot" style="background:${css(S.comet_wants)}"></i><span>The comet would like some ${FLAVOURS[S.comet_wants].name.toLowerCase().replace("dad's stripe", "of Dad's Stripe")}. ${b.comet_fed}/3</span></div>` : '')
+    const worn = this.w.game_seasoned(this.g), wish = (worn > 1 && S.view === K.INSIDE ? `<div class="wish"><i class="dot" style="background:#c9793a"></i><span>Seasoned kettle: batches ×${worn < 10 ? worn.toFixed(1) : Math.round(worn)} until you boil</span></div>` : '') + (this.app.view.shade > .5 && S.view !== K.DUET && b.rope < K.SHADOW_AT * 4 ? `<div class="wish"><i class="dot" style="background:#26304a"></i><span>In the Moon's shadow. Glints are bright, taffy cools fast</span></div>` : '') + (S.comet_wants < 8 && S.view !== K.DUET && b.phase === 0 ? `<div class="wish"><i class="dot" style="background:${css(S.comet_wants)}"></i><span>The comet would like some ${FLAVOURS[S.comet_wants].name.toLowerCase().replace("dad's stripe", "of Dad's Stripe")}. ${b.comet_fed}/3</span></div>` : '')
     const html = list.map(([a, c, i, t, s]) => `<button data-act="${a}" class="${c}">${svg(i)}<span>${t}${s ? `<small>${s}</small>` : ''}</span></button>`).join('') + wish
     if (html !== this.actHtml) { const at = document.activeElement?.dataset?.act; $('#acts').innerHTML = this.actHtml = html; if (at) ($(`#acts [data-act="${at}"]`) ?? $('#pull')).focus() }
   }
@@ -293,6 +293,8 @@ export class UI {
     else if (a === 'ride') app.wipe(() => this.w.game_ride(this.g)); else if (a === 'drop') this.w.game_trial(this.g, K.NO_TRIAL)
     $('#pull').focus({ preventScroll: true })
   }
+  // One button for whatever is offered beside the counters.
+  first() { if (this.w.game_boil_ready(this.g) && this.s.view !== K.OUTSIDE) this.boil(); else this.hatch() }
   hatch() { const b = $('#acts [data-act=out], #acts [data-act=in], #acts [data-act=duet], #acts [data-act=ride]'); if (b) this.act(b.dataset.act) }
   boil() {
     const S = this.s, b = S.book; if (!this.w.game_boil_ready(this.g)) return
@@ -331,6 +333,7 @@ export class UI {
   }
   // Teaching happens in the act, one sentence at a time.
   hints() {
+    if ((this.telling = (this.telling ?? 0) - .1) > 0) return
     const S = this.s, b = S.book, h = S.hands, k = this.app.input.kind, full = h.stretch > .93; let t = ''
     const key = x => `<kbd>${x}</kbd>`, pull = { touch: 'Press anywhere and drag away from the hook', mouse: 'Hold the mouse down and drag away from the hook', keys: `Hold ${key('Space')} to pull`, pad: `Hold ${key('A')} or push the stick left to pull` }[k], thrown = { touch: 'let go', mouse: 'let go', keys: 'let go', pad: 'let go' }[k]
     if (b.phase === K.HAULING && b.haul < K.HAUL_GOAL) t = b.haul < 1 ? 'Pull. Throw when the two glints meet.' : ''
@@ -354,6 +357,7 @@ export class UI {
     if (kind === K.SIG_GOLD) this.float('Golden thread', 'big')
     if (kind === K.SIG_REACT) this.float(REACTIONS[v][0] + '!', 'big', 0, 1.8)
     if (kind === K.SIG_DUET) this.float('Together', 'big')
+    if (kind === K.SIG_SEASONED && v === 1) this.tell('The kettle is seasoned', 'It has held this sugar long enough to know it. Batches grow by a third, and again every two minutes, until the next boil scours it clean.')
     if (kind === K.SIG_BREATH) this.float('Breath +25%')
     if (kind === K.SIG_JOB_DONE) this.float(JOBS[S.job.last]?.done ? `${JOBS[S.job.last].done}: +${length(v)}` : '+' + length(v), 'big', .6, 1.7)
     if (kind === K.SIG_WHISTLE) this.float('Whistle!', '', .4, 2.4)
@@ -364,7 +368,7 @@ export class UI {
     if (kind === K.SIG_BOIL) this.tell(GRADES[v].name + ' sugar', GRADES[v].rule)
   }
   // A short notice that never blocks the hands.
-  tell(title, text) { const h = $('#hint'); h.innerHTML = `<b>${title}.</b> ${text}`; h.classList.add('on'); this.hintAt = '*'; this.clock = 7; $('#say').textContent = title + '. ' + text }
+  tell(title, text) { const h = $('#hint'); h.innerHTML = `<b>${title}.</b> ${text}`; h.classList.add('on'); this.hintAt = '*'; this.telling = 7; $('#say').textContent = title + '. ' + text }
   // Dialogs -----------------------------------------------------------------
   dialog(html, onclick) {
     const d = $('#box'); d.innerHTML = `<div class="sheet"><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}</div>`
@@ -383,12 +387,12 @@ export class UI {
     this.dialog(`<h2>Sweet Tether</h2>
       <p>${b.batches.toLocaleString('en')} batches, ${b.glints.toLocaleString('en')} glints, ${b.mirrors.toLocaleString('en')} mirrors. Longest batch ${length(b.best)}. ${Math.floor(b.played / 3600)} h ${Math.floor(b.played / 60) % 60} min at the hook.</p>
       <h3>Sound</h3>${range('music', 'Music')}${range('effects', 'Taffy and brass')}${range('voice', 'Voices')}${check('muted', 'Mute everything')}${check('captions', 'Captions')}
-      <h3>Hands</h3>${check('toggle', 'Tap instead of hold', 'One tap starts the pull, the next one throws.')}${select('help', 'Catching the glint', [[0, 'As it comes'], [1, 'Easier'], [2, 'Much easier']])}${check('calm', 'Steady heat', 'The taffy never goes cold.')}${check('auto', 'Throw for me', 'Keep pulling, and the throw is made on the glint.')}
+      <h3>Hands</h3>${check('toggle', 'Tap instead of hold', 'One tap starts the pull, the next one throws.')}${select('help', 'Catching the glint', [[0, 'As it comes'], [1, 'Easier'], [2, 'Much easier']])}${check('calm', 'Steady heat', 'The taffy never goes cold.')}${check('auto', 'Throw for me', 'Keep pulling, and the throw is made on the glint.')}${check('pin', 'Leave the shelves open', 'Otherwise they tuck away as soon as you pull.')}
       <h3>Picture</h3>${select('quality', 'Detail', [['auto', 'Automatic'], ['low', 'Light'], ['medium', 'Middling'], ['high', 'Full']])}${check('still', 'Less motion')}${check('noflash', 'Fewer flashes')}${check('contrast', 'Stronger contrast')}
-      <h3>Keys and buttons</h3><div class="keys"><b>Pull</b><span>Drag, hold anywhere, <kbd>Space</kbd>, <kbd>←</kbd>, or gamepad A or left stick</span><b>Throw</b><span>Let go, swing back, <kbd>Enter</kbd> or X</span><b>Snap early</b><span><kbd>F</kbd> or Y</span><b>Shelves</b><span><kbd>E</kbd> or <kbd>1</kbd>–<kbd>6</kbd>, arrows, <kbd>Esc</kbd>; D-pad, LB, RB, B</span><b>Boil, hatch, mute, menu</b><span><kbd>B</kbd> <kbd>H</kbd> <kbd>M</kbd> <kbd>P</kbd>; View and Menu</span></div>
+      <h3>Keys and buttons</h3><div class="keys"><b>Pull</b><span>Drag, hold anywhere, <kbd>Space</kbd>, <kbd>←</kbd>, or gamepad A or left stick</span><b>Throw</b><span>Let go, swing back, <kbd>Enter</kbd> or X</span><b>Snap early</b><span><kbd>F</kbd> or Y</span><b>Shelves</b><span><kbd>E</kbd> or <kbd>1</kbd>–<kbd>6</kbd>, arrows, <kbd>Esc</kbd>; D-pad, LB, RB, B</span><b>Boil, hatch, mute, menu</b><span><kbd>B</kbd> <kbd>H</kbd> <kbd>M</kbd> <kbd>P</kbd>; View does whatever is offered at the top, Menu opens this</span></div>
       <h3>Your save</h3><p>It is kept in this browser. Take a copy if you like.</p><textarea id="savetext" aria-label="Save code" spellcheck="false" placeholder="Paste a save here"></textarea><div class="btns"><button class="btn" data-m="copy">Copy my save</button><button class="btn quiet" data-m="load">Open this save</button><button class="btn quiet" data-m="wipe">Start again</button></div><p id="savesays" role="status"></p>
       <h3>With thanks</h3><p>Made by <a href="https://github.com/nearbycoder/sweet-tether" target="_blank" rel="noopener">nearbycoder</a> with Claude, Blood, Three.js and Blender. <a href="https://buymeacoffee.com/nearbycoder" target="_blank" rel="noopener">Buy me a coffee</a>. ${b.phase === K.HOME ? '<button class="btn quiet" data-m="credits">Credits</button>' : ''}</p>`, e => this.menuClick(e))
-    const box = $('#box'); box.oninput = e => { const k = e.target.dataset.k; if (!k) return; t[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? e.target.value / 100 : k === 'help' ? +e.target.value : e.target.value; this.app.applySettings(); if (e.target.type !== 'range') sound.play('tick') }
+    const box = $('#box'); box.oninput = e => { const k = e.target.dataset.k; if (!k) return; t[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? e.target.value / 100 : k === 'help' ? +e.target.value : e.target.value; this.pin(); this.app.applySettings(); if (e.target.type !== 'range') sound.play('tick') }
   }
   menuClick(e) {
     const m = e.target.closest('[data-m]')?.dataset.m, box = $('#savetext'), say = t => $('#savesays').textContent = t; if (!m) return

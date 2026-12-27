@@ -76,7 +76,7 @@ export class Input {
       if (hit(i)) { if (!inUi) this.ui.enter(); else this.ui.arrow(c); this.repeat = .38 }
       else if (now[i] && inUi && (this.repeat -= dt) < 0) { this.ui.arrow(c); this.repeat = .12 }
     }
-    if (hit(4)) this.ui.turn(-1); if (hit(5)) this.ui.turn(1); if (hit(9)) this.ui.menu(); if (hit(8)) this.ui.hatch()
+    if (hit(4)) this.ui.turn(-1); if (hit(5)) this.ui.turn(1); if (hit(9)) this.ui.menu(); if (hit(8)) this.ui.first()
     if (hit(1)) this.ui.back()
     if (inUi) { if (hit(0)) document.activeElement.click(); if (Math.abs(ly) > .5) document.querySelector('#goods, dialog[open]')?.scrollBy(0, ly * 14); this.padPull = false; this.lean = 0; return }
     if (this.toggle && hit(0)) { this.stuck = !this.stuck; if (!this.stuck) this.press |= K.PRESS_FOLD }

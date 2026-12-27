@@ -32,7 +32,7 @@ body:not([data-kind=keys]) #pull { outline: 0 }
 #field { position: absolute; inset: 0 var(--shop) 0 0; pointer-events: none }
 #field button { pointer-events: auto }
 .folded #field { right: 0 }
-.folded #shop { visibility: hidden; translate: 24px 0; opacity: 0 } #shop { transition: opacity .18s, translate .18s, visibility .18s }
+#shop { transition: opacity .18s, translate .18s } .folded #shop { visibility: hidden; translate: 24px 0; opacity: 0; transition: opacity .18s, translate .18s, visibility 0s .18s }
 #shelves { position: absolute; right: 16px; bottom: calc(16px + var(--safeb)); display: none; align-items: center; gap: 11px; min-height: 58px; padding: 7px 20px 7px 15px; border: 0; border-radius: 18px; text-align: left; background: linear-gradient(#36242f, #241822); box-shadow: 0 0 0 1px var(--line), 0 8px 26px #000a; color: var(--cream); line-height: 1.1 } .folded #shelves { display: flex }
 #shelves::before { content: ""; position: absolute; left: 10px; right: 10px; top: -5px; height: 9px; border-radius: 4px 4px 6px 6px; background: repeating-linear-gradient(90deg, var(--coral) 0 12px, var(--cream) 12px 24px) }
 #shelves b { display: block; font: 700 21px/1.1 Sansita, serif; color: var(--gold); white-space: nowrap } #shelves small { font-size: 14px; color: var(--dim) } #shelves svg { flex: none }

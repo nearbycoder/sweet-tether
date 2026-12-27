@@ -170,6 +170,7 @@ pub fn game_boil(mut g: Game) -> u32 {
     g.book.grade += 1
     g.book.slack = 0.0
     g.book.ranks = [0; 3]
+    g.book.boiled = g.book.played.to_u64()
     g.starter = 0
     g.retune()
     g.hands.streak = 0

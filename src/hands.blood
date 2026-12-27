@@ -332,6 +332,9 @@ priv fn pull(mut g: Game, held: u64, dt: f64) {
     // Or a patient hook, or helping hands, make the throw at the right moment.
     let wait = GLINT_RUN
     if g.has(HELD_BREATH) || g.view == DUET { wait += g.tune.glint_every }
+    // It knows about breathing, too.
+    if g.view != DUET && g.has(STEADY_BREATH) { wait += g.tune.glint_every }
+    if g.view == DUET && g.has(HOLD_THE_AWNING) { wait += 2.0 * g.tune.glint_every }
     let itself = (g.has(PATIENT_HOOK) || g.book.auto == 1) && grabbed && g.hands.glint >= wait
     g.hands.held = if grabbed { 1 } else { 0 }
     if itself && !reversed && !let_go && !pressed {

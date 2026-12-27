@@ -17,7 +17,7 @@ pub const FRAY_AT: f64 = 330000.0
 pub const SHADOW_AT: f64 = 3000000.0
 // Past here the rope sometimes tugs back, all by itself.
 pub const TIDE_AT: f64 = 95000000.0
-pub const COMET_AT: f64 = 16000000.0
+pub const COMET_AT: f64 = 13300000.0
 
 // What just happened, for sound, particles and animation.
 pub const SIG_GRAB: u64 = 1
@@ -47,6 +47,7 @@ pub const SIG_STRIPE: u64 = 24
 pub const SIG_TRIAL: u64 = 25
 pub const SIG_MIRROR: u64 = 26
 pub const SIG_BREATH: u64 = 27
+pub const SIG_SEASONED: u64 = 28
 
 // Phases of the story.
 pub const ALONE: u64 = 0
@@ -117,6 +118,8 @@ pub struct Book {
     help: u64 = 0
     calm: u64 = 0
     auto: u64 = 0
+    // When this sugar was first boiled, in whole seconds of play.
+    boiled: u64 = 0
 }
 
 // Hand modes.
@@ -188,6 +191,7 @@ pub struct Tune {
     spin_loss: f64 = 0.06
     spin_cap: f64 = 1.0
     spin_floor: f64 = 0.0
+    seasoned: u64 = 0
 }
 
 /// Something that needs doing outside.
@@ -321,6 +325,27 @@ pub fn Game.shadow(g: Game) -> bool {
     if g.book.rope < SHADOW_AT || g.book.phase != ALONE { return false }
     let t = g.clock - (g.clock / 90.0).floor() * 90.0
     t > 55.0
+}
+
+/// A kettle gets better the longer it holds the same sugar. Nobody who is taking
+/// their time gets stuck: after seventeen minutes at one boil every batch grows,
+/// a little more every two minutes, until the next boil scours the kettle clean.
+pub const SEASON_FROM: f64 = 1020.0
+pub const SEASON_EVERY: f64 = 120.0
+pub const SEASON_GAIN: f64 = 1.33
+
+pub fn Book.seasoned(b: Book) -> u64 {
+    if b.phase != ALONE && b.phase != TOGETHER { return 0 }
+    // Hotter sugar wears a kettle in sooner, and two people sooner still.
+    let time = b.played - b.boiled.to_f64() - (if b.phase == TOGETHER { SEASON_FROM * 0.5 } else if b.grade >= 4 { SEASON_FROM * 0.75 } else { SEASON_FROM })
+    if time < 0.0 { 0 } else { lesser((time / SEASON_EVERY).to_u64() + 1, 16) }
+}
+
+@export("game_seasoned")
+pub fn game_seasoned(g: Game) -> f64 {
+    let gain: f64 = 1.0
+    for _i in 0..g.tune.seasoned { gain *= SEASON_GAIN }
+    gain
 }
 
 /// Now and then the rope pulls. A batch snapped on while it does is worth two.

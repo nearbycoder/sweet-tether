@@ -143,12 +143,21 @@ function frame(now) {
   if (app.manual) return
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now
   if (document.hidden) return
-  step(dt); app.view.render()
+  try { step(dt) } catch (e) { return stumble(e) }
+  app.view.render()
   // Step the detail down when the machine cannot keep up. Never up again by itself.
   if (app.settings.quality === 'auto' && dt < .1 && !app.paused) {
     frames++; spent += dt
     if (spent > 4) { const fps = frames / spent; frames = spent = 0; slow = fps < 46 ? slow + 1 : 0; if (slow >= 2) { slow = 0; const next = { high: 'medium', medium: 'low' }[app.autoTier]; if (next) { app.autoTier = next; app.view.stage.setTier(next); app.view.placed = false } else if ((app.view.stage.dynamic ?? 1) > .7) { app.view.stage.dynamic = (app.view.stage.dynamic ?? 1) - .15; app.view.stage.resize() } } }
   }
+}
+
+// If the simulation ever stops dead, go back to the last save instead of leaving a still picture.
+function stumble(e) {
+  console.error(e); app.manual = true; app.wiped = true
+  const n = +(sessionStorage.stumbles ?? 0); sessionStorage.stumbles = n + 1
+  if (n < 2) return location.reload()
+  app.ui.dialog('<h2>Something snapped</h2><p>The shop stopped working, and starting it again did not help. Your last save is safe in this browser: copy it from the menu after reloading, and please report it on GitHub.</p><div class="btns"><button class="btn hot" onclick="sessionStorage.clear();location.reload()">Reload</button></div>')
 }
 
 async function start() {

@@ -50,6 +50,8 @@ pub fn Game.retune(mut g: Game) {
     if g.has(ONE_ROPE) { t.length *= 2.0 }
     for _i in 0..g.book.grade { t.length *= GRADE_GAIN }
     for _i in 0..g.book.ranks[1] { t.length *= 1.2 }
+    t.seasoned = g.book.seasoned()
+    for _i in 0..t.seasoned { t.length *= SEASON_GAIN }
     t.length *= 1.0 + 0.02 * lesser(g.book.postcards, 25).to_f64()
     if g.has(TASTE_MEMORY) { t.length *= 1.0 + 0.05 * lesser(g.book.tasted_count, 30).to_f64() }
     // Stripes: one from Soft Ball sugar, and more from the shelf.

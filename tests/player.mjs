@@ -31,11 +31,11 @@ const STEP = 1 / 60
 const random = seed => () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296 }
 
 /// skill: how often a throw meets the glint. wants: how much each shelf appeals.
-export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, patience = 0.25, look = 0.8, pauses = 0.05, masters = [92, 95, 98], fit = [], prefer, flavours, watch, engine } = {}) {
+export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, patience = 0.25, look = 0.8, pauses = 0.05, masters = [92, 95, 98], fit = [], prefer, flavours, watch, engine, naive } = {}) {
   const e = engine ?? open(), { wasm, game, s } = e, chance = random(seed)
   const log = { events: [], buys: 0, stalls: [], bought: [], rules: [[0, 'pull, throw, glint']] }
   const note = (what, extra) => { log.events.push([s.book.played, what, extra]); watch?.(s, what, extra) }
-  let grade = 0, phase = 0, nextShop = 6, lastBuy = 0, plan = null, idle = 0, mark = 0, throwsSeen = 0
+  let grade = s.book.grade, phase = s.book.phase, nextShop = s.book.played + 6, lastBuy = s.book.played, plan = null, idle = 0, mark = 0, throwsSeen = 0
   const slack = () => s.book.slack
   const shelf = i => i < 22 ? 'hands' : i < 44 ? 'kettle' : i < 66 ? 'brass' : i < 82 ? 'rope' : i < 92 ? 'ends' : 'master'
   // On a card of three this player takes the side that suits them.
@@ -43,6 +43,15 @@ export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, pati
   const shop = () => {
     // Things that are free: the master cards and the fittings this player likes.
     for (const m of [...masters, ...fit]) if ([2, 4].includes(wasm.game_offer(game, m)) && (m >= 92 || wasm.game_offer(game, m) === 4)) if (wasm.game_buy(game, m)) note('master', m)
+    // Someone who never reads the numbers buys whatever they can, in shelf order.
+    if (naive) {
+      for (let go = true; go;) {
+        go = false
+        for (let i = 0; i < 92 && !go; i++) if (wasm.game_offer(game, i) === 2 && wasm.game_cost(game, i) <= slack() && wasm.game_buy(game, i)) { bought(i); go = true }
+        for (let r = 0; r < 3 && !go; r++) { const c = wasm.game_rank_cost(game, r); if (c > 0 && c <= slack() && (r < 2 || s.book.own[44] === 1) && wasm.game_rank_buy(game, r)) { bought('r' + r); go = true } }
+      }
+      return
+    }
     for (let guard = 0; guard < 12; guard++) {
       let best = null, value = 0
       for (let i = 0; i < 92; i++) {
@@ -79,6 +88,7 @@ export function play({ skill = 0.7, wants = {}, seed = 1, limit = 6 * 3600, pati
     recipe()
   }
   const recipe = () => {
+    if (naive) return
     // Stripes that react, and early enough to do it well.
     const pairs = [[2, 3], [2, 1], [1, 4], [5, 6], [3, 4], [5, 7], [6, 0]]
     const open = f => f === 0 || s.book.own[[0, 24, 25, 26, 28, 31, 35, 39][f]] === 1

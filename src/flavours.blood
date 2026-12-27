@@ -75,8 +75,7 @@ pub fn Slice.fold(mut s: Slice) {
 
 /// Press a new band of colour onto the open side.
 pub fn Slice.add(mut s: Slice, colour: u64) {
-    let band = greater(1, s.count / 4)
-    if s.count + band > CELLS {
+    if s.count + greater(1, s.count / 3) > CELLS {
         // Make room by thinning what is there.
         let kept = s.count / 2
         for i in 0..kept { s.cells[i] = s.cells[i * 2] }
@@ -149,4 +148,21 @@ test "early stripes react and late stripes taste" {
     assert late.taste(CHILLI) > early.taste(CHILLI)
     assert early.reaction(LOZENGE) == 0.0
     assert late.count <= CELLS
+}
+
+test "any order of folds and stripes stays inside the slice" {
+    for base in 0..FLAVOURS {
+        for pattern in 0..256 {
+            let s = Slice {}
+            s.begin(base)
+            let bits: u64 = pattern
+            for n in 0..24 {
+                s.fold()
+                if bits % 2 == 1 { s.add((n + base) % FLAVOURS) }
+                if bits / 2 % 2 == 1 { s.add(n % FLAVOURS) }
+                bits = bits / 2 + (bits % 2) * 128
+                assert s.count >= 4 && s.count <= CELLS
+            }
+        }
+    }
 }

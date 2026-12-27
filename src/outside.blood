@@ -39,7 +39,7 @@ priv fn Game.next_job(g: Game) -> u64 {
 
 pub fn Game.start_job(mut g: Game, kind: u64) {
     let need: u64 = if kind == JOB_CANISTER { 3 } else if kind == JOB_TUG { 3 } else { 4 }
-    g.job = Job { kind, need, last: kind }
+    g.job = Job { kind, need, wait: 0.0, last: kind }
     g.tell(SIG_JOB, kind.to_f64(), DOOR_X, DOOR_Y)
 }
 

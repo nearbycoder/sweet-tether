@@ -34,7 +34,7 @@ pub fn game_save(g: Game, mut out: [f64]) -> u32 {
     put(mut out, mut at, SAVE_MARK)
     let whole: [u64; 20] = [
         b.version, b.phase, b.grade, b.batches, b.glints, b.mirrors, b.tasted_count, b.postcards, b.parcels, b.mended,
-        b.comet, b.comet_fed, b.duets, b.rides, b.help, b.calm, b.auto, b.recipe.base, 0, 0,
+        b.comet, b.comet_fed, b.duets, b.rides, b.help, b.calm, b.auto, b.recipe.base, b.boiled, 0,
     ]
     put_all(mut out, mut at, whole[..])
     let real: [f64; 9] = [b.rope, b.slack, b.earned, b.played, b.best, b.pace, b.splice, b.haul, b.stride]
@@ -100,7 +100,8 @@ pub fn game_load(mut g: Game, cells: [f64]) -> u32 {
     b.calm = take(cells, mut at, 1.0, mut good)
     b.auto = take(cells, mut at, 1.0, mut good)
     b.recipe.base = take(cells, mut at, 7.0, mut good)
-    at += 2
+    b.boiled = take(cells, mut at, big, mut good)
+    at += 1
     b.rope = take_real(cells, mut at, HALFWAY, mut good)
     b.slack = take_real(cells, mut at, 1.0e18, mut good)
     b.earned = take_real(cells, mut at, 1.0e21, mut good)
