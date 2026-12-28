@@ -43,15 +43,15 @@ export function taffyMaterial(noise, slice) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec3 aRun; attribute vec3 aSkin; varying vec3 vRun; varying vec3 vSkin; varying vec3 vWorld;`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
-      vRun = normalize(mat3(viewMatrix)*mat3(modelMatrix)*aRun); vSkin = aSkin; vWorld = (modelMatrix*vec4(transformed,1.)).xyz;`)
+      vRun = mat3(viewMatrix)*mat3(modelMatrix)*aRun; vRun /= max(length(vRun),1e-6); vSkin = aSkin; vWorld = (modelMatrix*vec4(transformed,1.)).xyz;`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vRun; varying vec3 vSkin; varying vec3 vWorld;
       uniform sampler2D tNoise,tSlice; uniform float uFolds,uHeat,uGlint,uGlintPower,uGloss,uReveal,uFlash; uniform vec3 uBack,uBackColor,uLamp,uLampColor;
-      float strands(vec2 p){
+      vec3 unit(vec3 v){ return v/max(length(v),1e-6); } float strands(vec2 p){
         float n=texture2D(tNoise,p*vec2(.35,1.)).r*.55+texture2D(tNoise,p*vec2(.12,2.3)+.37).g*.45;
         return n; }
       float hair(vec3 t,vec3 v,vec3 l,float shift,vec3 n,float e){
-        vec3 q=normalize(t+n*shift); float h=dot(q,normalize(v+l)); return pow(max(0.,sqrt(max(0.,1.-h*h))),e); }`)
+        vec3 q=unit(t+n*shift); float h=dot(q,unit(v+l)); return pow(max(0.,sqrt(max(0.,1.-h*h))),e); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float fold=min(uFolds,7.);
         vec3 slice=texture2D(tSlice,vec2(vSkin.y,.5)).rgb; slice*=slice;
@@ -83,16 +83,16 @@ export function taffyMaterial(noise, slice) {
           vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
           vec3 r1=cross(dy,normal),r2=cross(normal,dx); float det=dot(dx,r1);
           vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);
-          normal=normalize(abs(det)*normal-g);
+          vec3 bent=abs(det)*normal-g; if(dot(bent,bent)>0.) normal=normalize(bent);
           // Each strand is round.
           vec3 across=sign(det)*(dFdx(su)*r1+dFdy(su)*r2); float al=length(across);
           if(al>1e-9) normal=normalize(normal+across/al*sq*(1.05-.35*swell)*seen*mix(.95,.70,air));
         }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         {
-          vec3 V=normalize(vViewPosition); vec3 N=normal; vec3 R=normalize(vRun-N*dot(vRun,N)*.5);
+          vec3 V=normalize(vViewPosition); vec3 N=normal; vec3 R=unit(vRun-N*dot(vRun,N)*.5);
           vec3 back=normalize((viewMatrix*vec4(uBack,0.)).xyz);
-          vec3 toLamp=(viewMatrix*vec4(uLamp,1.)).xyz+vViewPosition; float far=dot(toLamp,toLamp); vec3 L=normalize(toLamp);
+          vec3 toLamp=(viewMatrix*vec4(uLamp,1.)).xyz+vViewPosition; float far=dot(toLamp,toLamp); vec3 L=unit(toLamp);
           vec3 lamp=uLampColor/(1.+far*.42);
           vec3 through=exp(-thick*mix(vec3(5.,12.,13.),vec3(8.,11.,12.),air)*(1.15-slice));
           // Light from behind, carried through the thin parts.
@@ -118,7 +118,7 @@ export function taffyMaterial(noise, slice) {
           float rim=pow(1.-clamp(dot(N,V),0.,1.),3.2);
           reflectedLight.directSpecular+=rim*mix(slice,vec3(1.),.45)*(uBackColor*.42+lamp*.05);
           // The glint runs from the hook to the hands.
-          float g=exp(-pow((vSkin.x-uGlint)*8.5,2.));
+          float off=(vSkin.x-uGlint)*8.5, g=exp(-off*off);
           reflectedLight.directSpecular+=g*uGlintPower*(vec3(1.,.95,.86)*(.35+1.2*pow(clamp(dot(N,V),0.,1.),2.)*grain*2.)+slice*.5);
           reflectedLight.directDiffuse+=uFlash*(slice+.25);
         }`)

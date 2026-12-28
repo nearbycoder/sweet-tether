@@ -62,7 +62,7 @@ export class Room {
     // Special cases first, then dress the rest by name.
     const glass = new T.MeshPhysicalMaterial({ color: '#bcd3ff', roughness: .08, metalness: 0, transparent: true, opacity: .055, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.6 })
     const jar = new T.MeshPhysicalMaterial({ color: '#dff0ff', roughness: .06, transparent: true, opacity: .17, envMapIntensity: 2.4, depthWrite: false, clearcoat: 1 })
-    jar.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `diffuseColor.a=mix(.10,.75,pow(1.-abs(dot(normalize(vViewPosition),normal)),2.5));\n#include <opaque_fragment>`) }
+    jar.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `diffuseColor.a=mix(.10,.75,pow(max(1.-abs(dot(normalize(vViewPosition),normal)),0.),2.5));\n#include <opaque_fragment>`) }
     workshop.cache.glass = glass; workshop.cache.jar = jar
     workshop.cache.land = new T.MeshBasicMaterial({ vertexColors: true })
     workshop.cache.land.onBeforeCompile = s => {
@@ -89,8 +89,8 @@ export class Room {
     const fp = mirrorPatch(workshop, stage.mirrors[0], 'floor')
     const plates = fp.fragment
     fp.fragment = f => plates(f).replace('vec4 n1=tri(1.7), n2=tri(7.);', `vec4 n1=mix(vec4(.5),tri(.9),.30), n2=mix(vec4(.5),tri(6.),.5);
-      { vec2 g=vec2(atan(vObj.x,vObj.z)*8./3.14159*.5*2.,length(vObj.xz)); 
-        float seam=min(abs(g.y-2.78),abs(g.y-4.7)); float line=smoothstep(.010,.003,seam);
+      { float from=length(vObj.xz);
+        float seam=min(abs(from-2.78),abs(from-4.7)); float line=1.-smoothstep(.003,.010,seam);
         diffuseColor.rgb*=1.-.55*line; 
         // Icing sugar has settled near the hook, scuffed thin by boots.
         vec2 fc=vObj.xz-vec2(-.25,.75); float fall=exp(-dot(fc*vec2(.75,1.),fc*vec2(.75,1.))*.55);
@@ -150,7 +150,7 @@ export class Room {
     const n = 130, p = new Float32Array(n * 3).map(Math.random), g = new T.BufferGeometry()
     g.setAttribute('position', new T.BufferAttribute(p, 3))
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: this.stage.shared.uTime, h: { value: 900 } },
-      vertexShader: `uniform float t,h; varying float a; void main(){ vec3 q=position; vec3 w=vec3(q.x*6.-3.,mod(q.y*3.2-t*.012*(1.+q.z),3.2),q.z*4.2-2.6); w.x+=sin(t*.17+q.y*30.)*.2; w.z+=cos(t*.13+q.x*30.)*.2; vec4 c=viewMatrix*vec4(w,1.); a=(.35+.65*sin(t*.9+q.x*90.)*sin(t*.37+q.y*70.)); gl_Position=projectionMatrix*c; gl_PointSize=h*.0065/-c.z; }`,
+      vertexShader: `uniform float t,h; varying float a; void main(){ vec3 q=position; vec3 w=vec3(q.x*6.-3.,mod(q.y*3.2-t*.012*(1.+q.z),3.2),q.z*4.2-2.6); w.x+=sin(t*.17+q.y*30.)*.2; w.z+=cos(t*.13+q.x*30.)*.2; vec4 c=viewMatrix*vec4(w,1.); a=(.35+.65*sin(t*.9+q.x*90.)*sin(t*.37+q.y*70.)); gl_Position=projectionMatrix*c; gl_PointSize=h*.0065/max(-c.z,.01); }`,
       fragmentShader: `varying float a; void main(){ vec2 q=gl_PointCoord-.5; gl_FragColor=vec4(vec3(1.,.82,.56)*max(a,0.)*exp(-dot(q,q)*18.)*.42,1.); }` })
     this.moteMesh = new T.Points(g, m); this.moteMesh.frustumCulled = false; scene.add(this.moteMesh)
     this.stage.mirrors.forEach(x => x.hidden.push(this.moteMesh))

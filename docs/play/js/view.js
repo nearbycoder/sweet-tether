@@ -94,7 +94,7 @@ export class View {
     this.spark = { at: 0, p: new Float32Array(n * 3), v: new Float32Array(n * 3), c: new Float32Array(n * 4), life: new Float32Array(n), fall: new Float32Array(n) }
     g.setAttribute('position', new T.BufferAttribute(this.spark.p, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('tint', new T.BufferAttribute(this.spark.c, 4).setUsage(T.DynamicDrawUsage))
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { h: { value: 900 } },
-      vertexShader: `attribute vec4 tint; varying vec4 c; uniform float h; void main(){ c=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(40.,h*.026*(.4+tint.a)/-p.z); }`,
+      vertexShader: `attribute vec4 tint; varying vec4 c; uniform float h; void main(){ c=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(40.,h*.026*(.4+tint.a)/max(-p.z,.01)); }`,
       fragmentShader: `varying vec4 c; void main(){ vec2 q=gl_PointCoord-.5; float d=exp(-dot(q,q)*22.)*c.a; gl_FragColor=vec4(c.rgb*d,d*.35); }` })
     this.sparkMesh = new T.Points(g, m); this.sparkMesh.frustumCulled = false; this.sparkMesh.renderOrder = 8; this.stage.scene.add(this.sparkMesh)
     this.stage.mirrors.forEach(x => x.hidden.push(this.sparkMesh))

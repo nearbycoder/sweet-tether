@@ -35,12 +35,12 @@ export function earth(loader, base) {
       vec3 sea=mix(vec3(.010,.045,.13),day,.35);
       vec3 col=mix(day*1.35+.01,sea,air.b);
       float lit=smoothstep(-.12,.35,d);
-      vec3 H=normalize(V+uSun); float glint=pow(max(dot(N,H),0.),60.)*air.b*(1.-cloud);
+      vec3 H=V+uSun; H/=max(length(H),1e-6); float glint=pow(max(dot(N,H),0.),60.)*air.b*(1.-cloud);
       col*=1.-.55*shade; col=col*lit*1.5+vec3(1.,.85,.62)*glint*.8*lit;
       col=mix(col,vec3(1.05)*(.06+lit*1.35),cloud*.92*smoothstep(-.18,.2,d));
       float night=1.-smoothstep(-.22,.06,d);
       col+=vec3(1.,.62,.26)*air.g*night*1.6*(1.-cloud*.7);
-      float rim=pow(1.-max(dot(N,V),0.),2.6);
+      float rim=pow(1.-clamp(dot(N,V),0.,1.),2.6);
       vec3 sky=mix(vec3(.9,.42,.18),vec3(.22,.52,1.15),smoothstep(-.05,.25,d));
       col=mix(col,sky*(.25+1.1*lit),rim*.75*smoothstep(-.25,.15,d));
       gl_FragColor=vec4(col*uFade,1.);

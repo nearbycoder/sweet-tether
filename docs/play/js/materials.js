@@ -72,7 +72,7 @@ export class Workshop {
         #endif`)
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vObj; varying vec3 vObjN; varying vec2 vTex; varying vec3 vWorld; uniform sampler2D tNoise; uniform vec3 uRim,uRimFrom;
-        vec4 tri(float s){ vec3 w=pow(abs(vObjN)+.001,vec3(4.)); w/=w.x+w.y+w.z; return texture2D(tNoise,vObj.zy*s)*w.x+texture2D(tNoise,vObj.xz*s)*w.y+texture2D(tNoise,vObj.xy*s)*w.z; }
+        vec3 unit(vec3 v){ return v/max(length(v),1e-6); } vec4 tri(float s){ vec3 w=pow(abs(vObjN)+.001,vec3(4.)); w/=w.x+w.y+w.z; return texture2D(tNoise,vObj.zy*s)*w.x+texture2D(tNoise,vObj.xz*s)*w.y+texture2D(tNoise,vObj.xy*s)*w.z; }
         float craftH; float craftAO=1.; vec3 craftT;
         #if CRAFT==3
         varying vec3 vTan;
@@ -84,7 +84,7 @@ export class Workshop {
           diffuseColor.rgb*=vColor.rgb;
         #endif
         #ifdef CRAFT_STRIPES
-          float sv=1.-vTex.y, sw=fwidth(sv)*.75;
+          float sv=1.-vTex.y, sw=max(fwidth(sv)*.75,1e-5);
           #define BAND(a,b) (smoothstep(a-sw,a+sw,sv)*(1.-smoothstep(b-sw,b+sw,sv)))
           diffuseColor.rgb=mix(mix(vec3(.60,.085,.095),vec3(.88,.72,.50),BAND(.655,.905)),vec3(.20,.50,.34),BAND(.735,.825));
           // Stitching along each stripe, and down the panels.
@@ -130,9 +130,9 @@ export class Workshop {
         #if CRAFT>0
         {
           vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx); float det=dot(dx,r1);
-          normal=normalize(abs(det)*normal-sign(det)*(dFdx(craftH)*r1+dFdy(craftH)*r2)*CRAFT_BUMP);
+          vec3 bent=abs(det)*normal-sign(det)*(dFdx(craftH)*r1+dFdy(craftH)*r2)*CRAFT_BUMP; if(dot(bent,bent)>0.) normal=normalize(bent);
           #if CRAFT==3
-          craftT=normalize(vTan-normal*dot(vTan,normal));
+          craftT=unit(vTan-normal*dot(vTan,normal));
           #endif
         }
         #endif`)
@@ -156,10 +156,10 @@ export class Workshop {
           reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.86,.72)*soft*soft*mix(ao,1.,.4)*FACE_LIGHT;
           #endif
           #if CRAFT==3 && NUM_DIR_LIGHTS>0
-          vec3 H=normalize(V+directionalLights[0].direction); float th=dot(normalize(craftT+normal*(f-.5)*.7),H);
-          float th2=dot(normalize(craftT+normal*((f-.5)*.7+.16)),H);
+          vec3 H=unit(V+directionalLights[0].direction); float th=dot(unit(craftT+normal*(f-.5)*.7),H);
+          float th2=dot(unit(craftT+normal*((f-.5)*.7+.16)),H);
           reflectedLight.directSpecular+=ao*directionalLights[0].color*(pow(max(0.,1.-th*th),70.)*.20+pow(max(0.,1.-th2*th2),16.)*.10*diffuseColor.rgb);
-          vec3 H2=normalize(V+back); float t3=dot(craftT,H2); reflectedLight.directSpecular+=ao*uRim*pow(max(0.,1.-t3*t3),40.)*.16;
+          vec3 H2=unit(V+back); float t3=dot(craftT,H2); reflectedLight.directSpecular+=ao*uRim*pow(max(0.,1.-t3*t3),40.)*.16;
           #endif
         }
         ${more?.lights ?? ''}`)
