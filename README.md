@@ -8,7 +8,7 @@
 
 The last ferry isn't coming. Odile Quince has a sweet shop on the Moon, one kettle, one hook and plenty of sugar, so she starts making a rope.
 
-Sweet Tether is an incremental game with an ending. Stretch the warm taffy, wait for the glint, and throw it over the hook. Every fold doubles the strands. Everything you earn is a real length of taffy: spend it on the shop, or let it go out of the hatch toward Earth. Reaching the end takes about two hours, and there are orders to fill afterwards.
+Sweet Tether is an incremental game with an ending. Stretch the warm taffy, wait for the glint, and throw it over the hook. Every fold doubles the strands. Everything you earn is a real length of taffy. All of it goes into the rope toward Earth, which gets thicker as it grows, and all of it is yours to spend in the shop as well. Reaching the end takes about two hours, and there are orders to fill afterwards.
 
 ## Controls
 
