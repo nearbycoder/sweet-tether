@@ -30,7 +30,7 @@ The menu has tap instead of hold, an easier glint, steady heat, automatic pullin
 
 ### Build it
 
-You need Blood 0.0.24, a clang and wasm-ld that can target WebAssembly (on macOS, `brew install llvm lld`), and Node 22 or newer.
+You need Blood 0.0.28, a clang and wasm-ld that can target WebAssembly (on macOS, `brew install llvm lld`), and Node 22 or newer.
 
 ```sh
 npm install

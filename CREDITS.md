@@ -5,7 +5,7 @@ Sweet Tether was made by [nearbycoder](https://github.com/nearbycoder) with AI t
 | Part | Made with |
 | --- | --- |
 | Design, story, words, code, 3D models | Claude, by Anthropic, running in Claude Code |
-| Simulation language | [Blood](https://blood-lang.org) 0.0.24, compiled to WebAssembly |
+| Simulation language | [Blood](https://blood-lang.org) 0.0.28, compiled to WebAssembly |
 | Drawing | [Three.js](https://threejs.org) 0.188, MIT licence |
 | Models | [Blender](https://www.blender.org), from the Python scripts in `tools/models` |
 | Voices, music and sound effects | OpenAI audio generation. The airlock whistle was synthesised with a short Python script |

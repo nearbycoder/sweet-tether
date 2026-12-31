@@ -4,9 +4,9 @@
 #   tools/build.sh check   tests, type check and lint, then build
 set -euo pipefail
 cd "$(dirname "$0")/.."
-BLOOD="${BLOOD:-$HOME/.blood/toolchains/v0.0.24/blood}"
+BLOOD="${BLOOD:-$HOME/.blood/toolchains/v0.0.28/blood}"
 if [[ ! -x "$BLOOD" ]]; then BLOOD=$(command -v blood); fi
-"$BLOOD" --version | grep -F "blood 0.0.24 " >/dev/null || { echo "Blood 0.0.24 is required"; exit 1; }
+"$BLOOD" --version | grep -F "blood 0.0.28 " >/dev/null || { echo "Blood 0.0.28 is required"; exit 1; }
 # Apple clang cannot target wasm, so prefer Homebrew LLVM on macOS.
 if [[ "$(uname)" == Darwin ]]; then
   for p in /opt/homebrew/opt/llvm /opt/homebrew/opt/llvm@22 /usr/local/opt/llvm; do
